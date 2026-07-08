@@ -2,14 +2,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../models/corgi_animation_config.dart';
+import '../services/corgi_image_cache.dart';
 
-/// 스프라이트 시트를 프레임 단위로 잘라 애니메이션 재생
-///
-/// 가로 스트립 PNG(`corgi_idle1.png` 등)에서 [sourceRect] X를 밀어 한 프레임씩 보여줍니다.
-/// [atlasRow]가 지정되면 800×512 원본 시트에서 행 단위로 재생합니다.
+/// 스프라이트 시트를 프레임 단위로 잘라 애니메이션 재생 (1:1 픽셀, 정수 스케일)
 class SpriteSheetAnimation extends StatefulWidget {
   const SpriteSheetAnimation({
     super.key,
@@ -18,29 +15,25 @@ class SpriteSheetAnimation extends StatefulWidget {
     required this.frameWidth,
     required this.frameHeight,
     required this.duration,
+    this.layoutFrameWidth,
+    this.frameStripWidths,
     this.loop = true,
-    this.scale = 4.0,
     this.flipX = false,
     this.onComplete,
     this.atlasRow,
-    this.screenBlend = true,
   });
 
   final String imagePath;
   final int frames;
   final int frameWidth;
   final int frameHeight;
+  final int? layoutFrameWidth;
+  final List<int>? frameStripWidths;
   final Duration duration;
   final bool loop;
-  final double scale;
   final bool flipX;
   final VoidCallback? onComplete;
-
-  /// 원본 시트의 행 번호 (0=jump … 7=sniff_walk). null = 가로 스트립 모드.
   final int? atlasRow;
-
-  /// 검은 배경 시트를 잔디 위에 합성할 때 screen 블렌드
-  final bool screenBlend;
 
   @override
   State<SpriteSheetAnimation> createState() => SpriteSheetAnimationState();
@@ -51,9 +44,12 @@ class SpriteSheetAnimationState extends State<SpriteSheetAnimation>
     with SingleTickerProviderStateMixin {
   AnimationController? _controller;
   ui.Image? _image;
+  String? _loadedPath;
   bool _loadFailed = false;
 
   bool get _isAtlas => widget.atlasRow != null;
+
+  int get _layoutW => widget.layoutFrameWidth ?? widget.frameWidth;
 
   @override
   void initState() {
@@ -72,7 +68,11 @@ class SpriteSheetAnimationState extends State<SpriteSheetAnimation>
         oldWidget.frames != widget.frames ||
         oldWidget.duration != widget.duration ||
         oldWidget.loop != widget.loop ||
-        oldWidget.atlasRow != widget.atlasRow) {
+        oldWidget.atlasRow != widget.atlasRow ||
+        oldWidget.frameWidth != widget.frameWidth ||
+        oldWidget.frameHeight != widget.frameHeight ||
+        oldWidget.layoutFrameWidth != widget.layoutFrameWidth ||
+        !listEquals(oldWidget.frameStripWidths, widget.frameStripWidths)) {
       _startAnimation();
     }
   }
@@ -108,98 +108,131 @@ class SpriteSheetAnimationState extends State<SpriteSheetAnimation>
     return raw.clamp(0, widget.frames - 1);
   }
 
+  int _stripWidthAt(int index) {
+    final widths = widget.frameStripWidths;
+    if (widths != null && index < widths.length) return widths[index];
+    return widget.frameWidth;
+  }
+
+  int _stripXAt(int index) {
+    var x = 0;
+    for (var i = 0; i < index; i++) {
+      x += _stripWidthAt(i);
+    }
+    return x;
+  }
+
   Future<void> _loadImage() async {
     final path = widget.imagePath;
-    setState(() {
-      _loadFailed = false;
-      _image?.dispose();
-      _image = null;
-    });
+    if (_loadedPath == path && _image != null) return;
 
-    try {
-      final data = await rootBundle.load(path);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-      final frame = await codec.getNextFrame();
-      if (!mounted || widget.imagePath != path) {
-        frame.image.dispose();
-        return;
-      }
+    final cached = CorgiImageCache.get(path);
+    if (cached != null) {
+      if (!mounted) return;
       setState(() {
-        _image?.dispose();
-        _image = frame.image;
+        _image = cached;
+        _loadedPath = path;
+        _loadFailed = false;
       });
-    } catch (error, stackTrace) {
-      debugPrint('Corgi asset failed: $path — $error\n$stackTrace');
-      if (!mounted || widget.imagePath != path) return;
-      setState(() => _loadFailed = true);
+      return;
     }
+
+    final image = await CorgiImageCache.load(path);
+    if (!mounted || widget.imagePath != path) return;
+    setState(() {
+      _image = image;
+      _loadedPath = image != null ? path : null;
+      _loadFailed = image == null;
+    });
   }
 
   @override
   void dispose() {
     _controller?.dispose();
-    _image?.dispose();
+    _image = null;
     super.dispose();
   }
 
-  Rect _sourceRect(int frameIndex) {
+  Rect? _sourceRect(int frameIndex) {
+    final fh = widget.frameHeight;
+    if (fh <= 0) return null;
+
     if (_isAtlas) {
+      final row = widget.atlasRow!;
       return Rect.fromLTWH(
-        CorgiSpriteAtlas.frameLeft(widget.atlasRow!, frameIndex),
-        CorgiSpriteAtlas.frameTop(widget.atlasRow!),
-        widget.frameWidth.toDouble(),
-        widget.frameHeight.toDouble(),
+        CorgiSpriteAtlas.frameLeft(row, frameIndex),
+        CorgiSpriteAtlas.frameTop(row),
+        CorgiSpriteAtlas.frameWidthForRow(row).toDouble(),
+        fh.toDouble(),
       );
     }
-    return Rect.fromLTWH(
-      frameIndex * widget.frameWidth.toDouble(),
-      0,
-      widget.frameWidth.toDouble(),
-      widget.frameHeight.toDouble(),
-    );
-  }
 
-  Widget _placeholder() {
-    return Container(
-      width: widget.frameWidth.toDouble(),
-      height: widget.frameHeight.toDouble(),
-      color: const Color(0xFFFFCC80),
-      child: const Icon(Icons.pets, size: 20),
+    final fw = _stripWidthAt(frameIndex);
+    if (fw <= 0) return null;
+    return Rect.fromLTWH(
+      _stripXAt(frameIndex).toDouble(),
+      0,
+      fw.toDouble(),
+      fh.toDouble(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final viewportW = widget.frameWidth.toDouble();
-    final viewportH = widget.frameHeight.toDouble();
-    final frameIndex = _currentFrame;
+    final frameIndex = _currentFrame.clamp(0, widget.frames - 1);
+    final layoutW = _layoutW.toDouble();
+    final layoutH = widget.frameHeight.toDouble();
+    final frameW = _stripWidthAt(frameIndex).toDouble();
 
-    Widget sprite;
     if (_loadFailed) {
-      sprite = _placeholder();
-    } else if (_image == null) {
-      sprite = SizedBox(width: viewportW, height: viewportH);
-    } else {
-      sprite = CustomPaint(
-        size: Size(viewportW, viewportH),
-        painter: _SpriteFramePainter(
-          image: _image!,
-          sourceRect: _sourceRect(frameIndex),
-          flipX: widget.flipX,
-          screenBlend: _isAtlas && widget.screenBlend,
+      return SizedBox(
+        width: layoutW,
+        height: layoutH,
+        child: ColoredBox(
+          color: const Color(0xFFFFCC80),
+          child: Icon(Icons.pets, size: layoutW * 0.5),
         ),
       );
     }
 
+    final image = _image;
+    final src = _sourceRect(frameIndex);
+    if (image == null || src == null) {
+      return SizedBox(width: layoutW, height: layoutH);
+    }
+
+    final maxW = image.width.toDouble();
+    final maxH = image.height.toDouble();
+    if (src.left >= maxW || src.top >= maxH) {
+      return SizedBox(width: layoutW, height: layoutH);
+    }
+
+    final safeSrc = Rect.fromLTRB(
+      src.left.clamp(0.0, maxW),
+      src.top.clamp(0.0, maxH),
+      src.right.clamp(0.0, maxW),
+      src.bottom.clamp(0.0, maxH),
+    );
+    if (safeSrc.width < 1 || safeSrc.height < 1) {
+      return SizedBox(width: layoutW, height: layoutH);
+    }
+
+    final offsetX = (layoutW - frameW) / 2;
+
     return RepaintBoundary(
-      child: Transform.scale(
-        scale: widget.scale,
-        alignment: Alignment.center,
-        filterQuality: FilterQuality.none,
+      child: ClipRect(
         child: SizedBox(
-          width: viewportW,
-          height: viewportH,
-          child: sprite,
+          width: layoutW,
+          height: layoutH,
+          child: CustomPaint(
+            size: Size(layoutW, layoutH),
+            painter: _SpriteFramePainter(
+              image: image,
+              sourceRect: safeSrc,
+              destRect: Rect.fromLTWH(offsetX, 0, frameW, layoutH),
+              flipX: widget.flipX,
+            ),
+          ),
         ),
       ),
     );
@@ -210,32 +243,36 @@ class _SpriteFramePainter extends CustomPainter {
   const _SpriteFramePainter({
     required this.image,
     required this.sourceRect,
+    required this.destRect,
     required this.flipX,
-    required this.screenBlend,
   });
 
   final ui.Image image;
   final Rect sourceRect;
+  final Rect destRect;
   final bool flipX;
-  final bool screenBlend;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dst = Rect.fromLTWH(0, 0, size.width, size.height);
+    final src = Rect.fromLTWH(
+      sourceRect.left.floorToDouble(),
+      sourceRect.top.floorToDouble(),
+      sourceRect.width.floorToDouble(),
+      sourceRect.height.floorToDouble(),
+    );
+
     final paint = Paint()
       ..filterQuality = FilterQuality.none
       ..isAntiAlias = false;
 
-    if (screenBlend) {
-      paint.blendMode = BlendMode.screen;
-    }
-
     canvas.save();
     if (flipX) {
-      canvas.translate(size.width, 0);
+      canvas.translate(destRect.right, destRect.top);
       canvas.scale(-1, 1);
+      canvas.drawImageRect(image, src, Rect.fromLTWH(0, 0, destRect.width, destRect.height), paint);
+    } else {
+      canvas.drawImageRect(image, src, destRect, paint);
     }
-    canvas.drawImageRect(image, sourceRect, dst, paint);
     canvas.restore();
   }
 
@@ -243,11 +280,11 @@ class _SpriteFramePainter extends CustomPainter {
   bool shouldRepaint(covariant _SpriteFramePainter oldDelegate) =>
       oldDelegate.image != image ||
       oldDelegate.sourceRect != sourceRect ||
-      oldDelegate.flipX != flipX ||
-      oldDelegate.screenBlend != screenBlend;
+      oldDelegate.destRect != destRect ||
+      oldDelegate.flipX != flipX;
 }
 
-/// [CorgiAnimationConfig]에 맞춘 스프라이트 위젯
+/// [CorgiAnimationConfig]에 맞춘 스프라이트 — 1x 렌더 후 정수 배율 확대
 class CorgiSprite extends StatelessWidget {
   const CorgiSprite({
     super.key,
@@ -267,21 +304,39 @@ class CorgiSprite extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final useAtlas = CorgiAnimationConfig.useAtlas;
+    final imagePath = useAtlas
+        ? config.sheetPath(variant)
+        : config.imagePath(variant);
+    final pixelScale = scale.round().clamp(1, 12);
 
-    return SpriteSheetAnimation(
-      imagePath: useAtlas
-          ? config.sheetPath(variant)
-          : config.imagePath(variant),
+    final sprite = SpriteSheetAnimation(
+      key: ValueKey(imagePath),
+      imagePath: imagePath,
       frames: config.frames,
-      frameWidth: CorgiAnimationConfig.frameWidth,
-      frameHeight: CorgiAnimationConfig.frameHeight,
+      frameWidth: config.frameWidth,
+      frameHeight: config.frameHeight,
+      layoutFrameWidth: config.layoutFrameWidth,
+      frameStripWidths: config.frameStripWidths,
       duration: config.duration,
       loop: config.loop,
-      scale: scale,
       flipX: flipX,
       onComplete: onComplete,
       atlasRow: useAtlas ? config.sheetRow : null,
-      screenBlend: useAtlas,
+    );
+
+    if (pixelScale == 1) return sprite;
+
+    return Transform.scale(
+      scale: pixelScale.toDouble(),
+      filterQuality: FilterQuality.none,
+      alignment: Alignment.bottomCenter,
+      child: sprite,
     );
   }
+}
+
+/// 디바이스 픽셀 경계에 맞춰 좌표를 스냅 (도트 아트 흐림 방지)
+double snapToPixel(double value, double devicePixelRatio) {
+  if (devicePixelRatio <= 0) return value;
+  return (value * devicePixelRatio).round() / devicePixelRatio;
 }

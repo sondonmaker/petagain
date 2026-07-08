@@ -8,7 +8,7 @@ import 'floating_hearts.dart';
 import 'speech_bubble.dart';
 import 'sprite_sheet_animation.dart';
 
-/// 잔디밭 위 코기 무대 — 이동, 그림자, 말풍선, 하트 반응
+/// 잔디밭 위 전달 코기(꼬별) 무대 — 이동, 그림자, 말풍선, 하트 반응
 class PetStage extends StatefulWidget {
   const PetStage({
     super.key,
@@ -24,8 +24,9 @@ class PetStage extends StatefulWidget {
 }
 
 class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin {
-  static const double _horizontalReach = 0.42;
-  static const double _verticalReach = 0.32;
+  static const double _baseBottom = 36;
+  static const double _shadowBottom = 28;
+  static const double _edgeMargin = 10;
 
   final math.Random _random = math.Random();
 
@@ -73,7 +74,7 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
   void _scheduleNextWaypoint() {
     if (!_wanderLoopActive || !mounted) return;
 
-    final delayMs = 180 + _random.nextInt(520);
+    final delayMs = 120 + _random.nextInt(380);
     Future.delayed(Duration(milliseconds: delayMs), () {
       if (!_wanderLoopActive || !mounted) return;
       if (!CorgiAnimationConfig.forState(widget.controller.currentDogState).wandering) {
@@ -84,12 +85,12 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
   }
 
   Offset _randomWanderTarget() {
+    // 잔디밭 전체 — 좌우·위쪽(멀리)까지 고르게 배회
     final angle = _random.nextDouble() * math.pi * 2;
-    final radius = 0.35 + _random.nextDouble() * 0.65;
-    return Offset(
-      math.cos(angle) * radius,
-      ((math.sin(angle) + 1) * 0.5) * radius * 0.9,
-    );
+    final radius = 0.55 + _random.nextDouble() * 0.45;
+    final x = (math.cos(angle) * radius).clamp(-1.0, 1.0);
+    final y = (math.sin(angle) * radius * 0.95 + 0.42).clamp(-0.12, 1.0);
+    return Offset(x, y);
   }
 
   void _moveTo(Offset target) {
@@ -138,19 +139,27 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
         final config =
             CorgiAnimationConfig.forState(widget.controller.currentDogState);
         final wandering = config.wandering;
-        final flipX = wandering ? !_facingRight : !widget.controller.facingRight;
+        // 스프라이트는 기본 왼쪽 향함 → 오른쪽 이동 시에만 좌우 반전
+        final flipX = wandering ? _facingRight : !widget.controller.facingRight;
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final centerX = constraints.maxWidth * 0.5;
-            final maxDx = constraints.maxWidth * _horizontalReach;
-            final maxDy = constraints.maxHeight * _verticalReach;
-            final petHalfW = (CorgiAnimationConfig.frameWidth * widget.scale) / 2;
+            final dpr = MediaQuery.devicePixelRatioOf(context);
+            final pixelScale = widget.scale.round();
+            final petHalfW =
+                (config.layoutFrameWidthFor(widget.controller.corgiVariant) *
+                        pixelScale) /
+                    2;
+            final petH = config.frameHeight * pixelScale;
+            final maxDx = (constraints.maxWidth * 0.5 - petHalfW - _edgeMargin)
+                .clamp(60.0, constraints.maxWidth * 0.48);
+            final maxDy = (constraints.maxHeight - _baseBottom - petH - _edgeMargin)
+                .clamp(100.0, constraints.maxHeight * 0.78);
             final dx = _wanderOffset.dx * maxDx;
             final dy = _wanderOffset.dy * maxDy;
-            final petLeft = centerX + dx - petHalfW;
-            final petBottom = 36 + dy;
-            final shadowBottom = 28 + dy;
+            final wanderX = snapToPixel(dx, dpr);
+            final petBottom = snapToPixel(_baseBottom + dy, dpr);
+            final shadowBottom = snapToPixel(_shadowBottom + dy, dpr);
 
             return SizedBox(
               width: constraints.maxWidth,
@@ -159,39 +168,57 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
                 clipBehavior: Clip.none,
                 children: [
                   Positioned(
+                    left: 0,
+                    right: 0,
                     bottom: shadowBottom,
-                    left: centerX + dx - 50,
-                    child: _PetShadow(isMoving: wandering),
+                    child: Center(
+                      child: Transform.translate(
+                        offset: Offset(wanderX, 0),
+                        child: _PetShadow(isMoving: wandering),
+                      ),
+                    ),
                   ),
                   Positioned(
+                    left: 0,
+                    right: 0,
                     bottom: petBottom,
-                    left: petLeft,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FloatingHearts(trigger: widget.controller.reactionToken),
-                        if (widget.controller.speechMessage != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: SpeechBubble(
-                              message: widget.controller.speechMessage!,
+                    child: Center(
+                      child: Transform.translate(
+                        offset: Offset(wanderX, 0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            FloatingHearts(
+                              trigger: widget.controller.reactionToken,
                             ),
-                          ),
-                        GestureDetector(
-                          onTap: widget.controller.onTapPet,
-                          behavior: HitTestBehavior.translucent,
-                          child: CorgiSprite(
-                            key: ValueKey(
-                              '${widget.controller.corgiVariant.name}_${widget.controller.currentDogState.name}',
+                            if (widget.controller.speechMessage != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: SpeechBubble(
+                                  message: widget.controller.speechMessage!,
+                                ),
+                              ),
+                            GestureDetector(
+                              onTap: widget.controller.onTapPet,
+                              behavior: HitTestBehavior.opaque,
+                              child: CorgiSprite(
+                                key: ValueKey(
+                                  '${widget.controller.corgiVariant.name}_'
+                                  '${widget.controller.currentDogState.name}_'
+                                  '${config.imagePath(widget.controller.corgiVariant)}',
+                                ),
+                                config: config,
+                                variant: widget.controller.corgiVariant,
+                                scale: pixelScale.toDouble(),
+                                flipX: flipX,
+                                onComplete:
+                                    widget.controller.onAnimationComplete,
+                              ),
                             ),
-                            config: config,
-                            variant: widget.controller.corgiVariant,
-                            scale: widget.scale,
-                            flipX: flipX,
-                            onComplete: widget.controller.onAnimationComplete,
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ],

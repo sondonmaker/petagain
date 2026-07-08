@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/corgi_animation_config.dart';
+import '../models/messenger_corgi.dart';
 import '../services/pet_controller.dart';
 import 'memorial_profile_edit_sheet.dart';
 
@@ -53,7 +54,10 @@ class _PetSettingsSheet extends StatelessWidget {
               },
             ),
             const Divider(),
-            Text('코기 타입', style: TextStyle(fontSize: 13, color: Colors.brown.shade600)),
+            Text(
+              '${MessengerCorgi.name} 모습',
+              style: TextStyle(fontSize: 13, color: Colors.brown.shade600),
+            ),
             const SizedBox(height: 8),
             ListenableBuilder(
               listenable: controller,

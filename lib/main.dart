@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dev/dev_config.dart';
 import 'screens/main_shell.dart';
 import 'screens/memorial_onboarding_screen.dart';
+import 'services/corgi_image_cache.dart';
 import 'services/pet_controller.dart';
 
 void main() {
@@ -60,6 +61,8 @@ class _AppRootState extends State<AppRoot> {
       _showOnboarding = !_controller.isOnboarded;
       _ready = true;
     });
+    // 첫 화면 표시 후 백그라운드에서 스프라이트 선로딩
+    CorgiImageCache.preloadAll();
   }
 
   @override

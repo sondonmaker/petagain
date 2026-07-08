@@ -4,6 +4,24 @@ import 'package:flutter/services.dart';
 import '../models/corgi_animation_config.dart';
 import '../services/pet_controller.dart';
 
+class _PetAction {
+  const _PetAction({
+    required this.emoji,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.enabled = true,
+    this.haptic = HapticFeedback.lightImpact,
+  });
+
+  final String emoji;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  final bool enabled;
+  final void Function() haptic;
+}
+
 class InteractionButtons extends StatelessWidget {
   const InteractionButtons({
     super.key,
@@ -19,11 +37,10 @@ class InteractionButtons extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final canFeed = controller.canFeed;
-        final canPlay = controller.canPlay;
+        final actions = _buildActions();
         return Container(
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(26),
@@ -36,52 +53,88 @@ class InteractionButtons extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _ActionButton(
-                emoji: '🍖',
-                label: '간식',
-                color: const Color(0xFFFF8A65),
-                enabled: canFeed,
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  controller.feed();
-                },
-              ),
-              _ActionButton(
-                emoji: '👋',
-                label: '쓰다듬기',
-                color: const Color(0xFF81C784),
-                onPressed: () {
-                  HapticFeedback.mediumImpact();
-                  controller.pet();
-                },
-              ),
-              _ActionButton(
-                emoji: '🎾',
-                label: '뛰어놀기',
-                color: const Color(0xFFFFB74D),
-                enabled: canPlay,
-                onPressed: () {
-                  HapticFeedback.heavyImpact();
-                  controller.play();
-                },
-              ),
-              _ActionButton(
-                emoji: '✉️',
-                label: '편지',
-                color: const Color(0xFF64B5F6),
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  onLetterTap();
-                },
-              ),
-            ],
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  _ActionButton(
+                    emoji: actions[i].emoji,
+                    label: actions[i].label,
+                    color: actions[i].color,
+                    enabled: actions[i].enabled,
+                    onPressed: () {
+                      actions[i].haptic();
+                      actions[i].onTap();
+                    },
+                  ),
+                ],
+              ],
+            ),
           ),
         );
       },
     );
+  }
+
+  List<_PetAction> _buildActions() {
+    return [
+      _PetAction(
+        emoji: '🍖',
+        label: '간식 전달',
+        color: const Color(0xFFFF8A65),
+        enabled: controller.canFeed,
+        onTap: controller.feed,
+      ),
+      _PetAction(
+        emoji: '👋',
+        label: '마음 전하기',
+        color: const Color(0xFF81C784),
+        haptic: HapticFeedback.mediumImpact,
+        onTap: controller.pet,
+      ),
+      _PetAction(
+        emoji: '🎾',
+        label: '기쁨 전달',
+        color: const Color(0xFFFFB74D),
+        enabled: controller.canPlay,
+        haptic: HapticFeedback.heavyImpact,
+        onTap: () => controller.play(),
+      ),
+      _PetAction(
+        emoji: '✉️',
+        label: '편지 전달',
+        color: const Color(0xFF64B5F6),
+        haptic: HapticFeedback.selectionClick,
+        onTap: onLetterTap,
+      ),
+      _PetAction(
+        emoji: '🦮',
+        label: '산책 전달',
+        color: const Color(0xFF4DB6AC),
+        onTap: controller.takeWalk,
+      ),
+      _PetAction(
+        emoji: '👃',
+        label: '킁킁',
+        color: const Color(0xFFA1887F),
+        onTap: controller.sniffAround,
+      ),
+      _PetAction(
+        emoji: '🪑',
+        label: '앉아',
+        color: const Color(0xFF9575CD),
+        onTap: controller.sitDown,
+      ),
+      _PetAction(
+        emoji: '🌿',
+        label: '탐색',
+        color: const Color(0xFF689F38),
+        onTap: controller.explore,
+      ),
+    ];
   }
 }
 
@@ -125,14 +178,14 @@ class _ActionButtonState extends State<_ActionButton> {
         duration: const Duration(milliseconds: 100),
         child: Opacity(
           opacity: widget.enabled ? 1.0 : 0.45,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: SizedBox(
+            width: 62,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 50,
-                  height: 50,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -146,12 +199,15 @@ class _ActionButtonState extends State<_ActionButton> {
                     border: Border.all(color: color.withValues(alpha: 0.35)),
                   ),
                   child: Center(
-                    child: Text(widget.emoji, style: const TextStyle(fontSize: 22)),
+                    child: Text(widget.emoji, style: const TextStyle(fontSize: 20)),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   widget.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,

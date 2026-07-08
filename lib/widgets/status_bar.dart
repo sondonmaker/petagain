@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../models/messenger_corgi.dart';
 import '../models/pet_mood.dart';
 import '../services/pet_controller.dart';
 
@@ -63,17 +64,23 @@ class StatusBar extends StatelessWidget {
                       '함께 ${controller.daysLivedTogether}일 · 떠난 지 ${controller.daysSincePassing}일',
                       style: TextStyle(fontSize: 11, color: Colors.brown.shade400),
                     ),
+                    Text(
+                      '${MessengerCorgi.name} · ${MessengerCorgi.roleTitle}',
+                      style: TextStyle(fontSize: 10, color: Colors.brown.shade300),
+                    ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
                         _MiniGauge(
-                          icon: '🍖',
+                          icon: '📦',
+                          label: '전달',
                           value: controller.hungerScore,
                           color: const Color(0xFFFF8A65),
                         ),
                         const SizedBox(width: 8),
                         _MiniGauge(
-                          icon: '💛',
+                          icon: '🤝',
+                          label: '연결',
                           value: controller.affectionScore,
                           color: const Color(0xFFFFB74D),
                         ),
@@ -101,8 +108,14 @@ class StatusBar extends StatelessWidget {
 }
 
 class _MiniGauge extends StatelessWidget {
-  const _MiniGauge({required this.icon, required this.value, required this.color});
+  const _MiniGauge({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
   final String icon;
+  final String label;
   final int value;
   final Color color;
 
@@ -112,6 +125,11 @@ class _MiniGauge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(icon, style: const TextStyle(fontSize: 12)),
+        const SizedBox(width: 2),
+        Text(
+          label,
+          style: TextStyle(fontSize: 9, color: Colors.brown.shade400),
+        ),
         const SizedBox(width: 4),
         SizedBox(
           width: 40,

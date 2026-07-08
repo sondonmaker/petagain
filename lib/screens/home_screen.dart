@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/pet_controller.dart';
@@ -150,17 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 Expanded(
-                  child: Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      PetStage(controller: _controller),
-                      if (kDebugMode)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: AnimationStatusChip(controller: _controller),
-                        ),
-                    ],
-                  ),
+                  child: PetStage(controller: _controller),
                 ),
                 InteractionButtons(
                   controller: _controller,

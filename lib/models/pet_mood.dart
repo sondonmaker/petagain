@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// 펫의 현재 기분 (스탯 기반)
+import 'messenger_corgi.dart';
+
+/// 전달 코기 [MessengerCorgi]의 현재 상태 (전달·연결 스탯 기반)
 enum PetMood {
   happy,
   content,
@@ -16,7 +18,7 @@ extension PetMoodX on PetMood {
       case PetMood.content:
         return '🙂';
       case PetMood.hungry:
-        return '😋';
+        return '✉️';
       case PetMood.lonely:
         return '🥺';
     }
@@ -25,13 +27,13 @@ extension PetMoodX on PetMood {
   String get label {
     switch (this) {
       case PetMood.happy:
-        return '행복해요';
+        return '전달 중이에요';
       case PetMood.content:
-        return '편안해요';
+        return '대기 중이에요';
       case PetMood.hungry:
-        return '배고파요';
+        return '전달할 마음이 쌓였어요';
       case PetMood.lonely:
-        return '심심해요';
+        return '곁에 있어 주세요';
     }
   }
 

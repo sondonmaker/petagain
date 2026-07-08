@@ -1,32 +1,34 @@
 import 'letter_category.dart';
+import 'messenger_corgi.dart';
 
-/// 편지 전송 후 보여줄 위로 답장
+/// 편지 전달 후 — 떠난 아이의 마음을 [MessengerCorgi]가 전해 줌
 class ComfortReply {
   static String forCategory(LetterCategory category, String petName) {
     final name = petName.isEmpty ? '우리 아이' : petName;
     final options = switch (category) {
       LetterCategory.longing => [
-        '$name도 너를 그리워하고 있어. 꿈에서 꼭 만나자.',
+        '너를 그리워하고 있어. 꿈에서 꼭 만나자.',
         '멀리 있어도 마음은 이어져 있어. 혼자가 아니야.',
-        '보고 싶은 마음, $name이 다 받았어.',
+        '보고 싶은 마음, 다 받았어.',
       ],
       LetterCategory.sorry => [
         '미안해할 필요 없어. 너는 충분히 잘해줬어.',
-        '$name은 네 사랑을 알고 있었어. 고마워.',
+        '네 사랑을 알고 있었어. 고마워.',
         '후회보다 추억이 더 크게 남을 거야.',
       ],
       LetterCategory.gratitude => [
-        '$name도 너에게 고마워하고 있어.',
+        '나도 너에게 고마워하고 있어.',
         '함께한 시간은 영원히 빛날 거야.',
         '사랑해줘서 정말 고마워.',
       ],
       LetterCategory.daily => [
         '오늘 이야기 잘 들었어. 내일도 이야기해줘.',
-        '$name은 항상 네 곁에 있을게.',
+        '항상 네 곁에 있을게.',
         '천천히, 네 속도대로 가도 괜찮아.',
       ],
     };
-    return options[DateTime.now().millisecond % options.length];
+    final fromPet = options[DateTime.now().millisecond % options.length];
+    return MessengerCorgi.relayFromPet(name, fromPet);
   }
 }
 

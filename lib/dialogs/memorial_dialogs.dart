@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/messenger_corgi.dart';
 import '../models/healing_milestone.dart';
 import '../services/pet_controller.dart';
 
@@ -56,7 +57,7 @@ Future<void> showComfortReplyDialog(
     context: context,
     builder: (context) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text('🌈 $petName의 답장'),
+      title: Text('${MessengerCorgi.name}이 전해요 — $petName'),
       content: Text(reply, style: const TextStyle(height: 1.5)),
       actions: [
         TextButton(

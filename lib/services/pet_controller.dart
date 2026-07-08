@@ -12,6 +12,7 @@ import '../models/healing_milestone.dart';
 import '../models/letter.dart';
 import '../models/letter_category.dart';
 import '../models/memory.dart';
+import '../models/messenger_corgi.dart';
 import '../models/pet_data.dart';
 import '../models/pet_mood.dart';
 import 'pet_storage.dart';
@@ -85,6 +86,9 @@ class PetController extends ChangeNotifier {
 
   DogState _currentDogState = DogState.idle;
 
+  bool get _isPlayingOneShot =>
+      CorgiAnimationConfig.forState(_currentDogState).oneShot;
+
   int get daysTogether => daysSincePassing;
 
   PetMood get mood {
@@ -152,7 +156,7 @@ class PetController extends ChangeNotifier {
       isOnboarded: true,
       corgiVariant: variant,
     );
-    _say('안녕, $name. 오늘도 네 곁에 있을게 🌈');
+    _say(MessengerCorgi.greetOnboarding(name));
     _updateHealingMilestones();
     await _persist();
     notifyListeners();
@@ -177,7 +181,7 @@ class PetController extends ChangeNotifier {
       if (_data.hungerScore > 0) {
         _data = _data.copyWith(hungerScore: _data.hungerScore - 1);
         if (_data.hungerScore == 30) {
-          _say('배고파… 간식 줘!');
+          _say('전할 마음이 많이 쌓였어요. 편지나 간식을 보내주실래요?');
         }
         _persistDebounced();
         notifyListeners();
@@ -188,7 +192,7 @@ class PetController extends ChangeNotifier {
       if (_data.affectionScore > 0 && currentDogState.isResting) {
         _data = _data.copyWith(affectionScore: _data.affectionScore - 1);
         if (_data.affectionScore == 30) {
-          _say('심심해… 놀아줘!');
+          _say('조용해요… 잠시 곁에 있어 주세요.');
         }
         _persistDebounced();
         notifyListeners();
@@ -199,10 +203,12 @@ class PetController extends ChangeNotifier {
   void _startIdleVariantTimer() {
     _idleVariantTimer?.cancel();
     _idleVariantTimer = Timer.periodic(idleVariantInterval, (_) {
-      if (_disposed || !currentDogState.isResting) return;
+      if (_disposed || !currentDogState.isResting || _isPlayingOneShot) return;
       final roll = _random.nextDouble();
       if (roll < 0.2) {
-        _playOneShot(_random.nextBool() ? DogState.sniff : DogState.sit);
+        _playOneShot(
+          _random.nextBool() ? DogState.sniff : DogState.sit,
+        );
         return;
       }
       _currentDogState =
@@ -217,7 +223,7 @@ class PetController extends ChangeNotifier {
   }
 
   void _onIdleTimeout() {
-    if (_disposed || !currentDogState.isResting) return;
+    if (_disposed || !currentDogState.isResting || _isPlayingOneShot) return;
 
     if (_random.nextDouble() >= randomActionChance) {
       _resetIdleTimer();
@@ -283,7 +289,8 @@ class PetController extends ChangeNotifier {
     });
   }
 
-  void _playOneShot(DogState state) {
+  void _playOneShot(DogState state, {bool force = false}) {
+    if (!force && _isPlayingOneShot && state != _currentDogState) return;
     _wanderTimer?.cancel();
     _currentDogState = state;
     notifyListeners();
@@ -319,25 +326,25 @@ class PetController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 쓰다듬기 — 기뻐서 점프
+  /// 마음 전하기 — 꼬별이 기뻐하며 전달 준비
   void pet() {
     _data = _data.copyWith(
       affectionScore: (_data.affectionScore + 8).clamp(0, 100),
       lastPettedAt: DateTime.now(),
     );
-    _say('$petName도 기뻐할 거야 💛');
+    _say('따뜻한 마음 잘 받았어요. $petName에게 전해 줄게요 💛');
     _react();
-    _setActionMessage('친밀도가 올랐어요');
-    _playOneShot(DogState.jump);
+    _setActionMessage('사랑을 전달할 준비가 됐어요');
+    _playOneShot(DogState.jump, force: true);
     _resetIdleTimer();
     _persistDebounced();
   }
 
-  /// 간식 주기
+  /// 간식 전달 — 꼬별이 아이에게 가져감
   bool feed() {
     if (!canFeed) {
-      _say('배불러! 나중에 줘~');
-      _setActionMessage('지금은 배가 불러요');
+      _say('지금은 충분히 전했어요. 나중에 또 보내 주세요~');
+      _setActionMessage('오늘은 충분히 전달했어요');
       return false;
     }
     _data = _data.copyWith(
@@ -347,14 +354,14 @@ class PetController extends ChangeNotifier {
     );
     _say(
       favoriteSnack != null
-          ? '$petName가 좋아하던 $favoriteSnack! 고마워 🍖'
-          : '$petName가 좋아하던 간식이야 🍖',
+          ? '좋아요! $petName에게 $favoriteSnack 전해 드릴게요 🍖'
+          : '$petName에게 간식 전해 드릴게요 🍖',
     );
-    _setActionMessage('배고픔이 채워졌어요');
+    _setActionMessage('간식을 전달했어요');
     _startWandering(DogState.walk, duration: const Duration(milliseconds: 1500));
     Future.delayed(const Duration(milliseconds: 1500), () {
       if (_disposed) return;
-      if (currentDogState == DogState.walk) {
+      if (currentDogState == DogState.walk && !_isPlayingOneShot) {
         _playOneShot(DogState.sniff);
       }
     });
@@ -362,21 +369,67 @@ class PetController extends ChangeNotifier {
     return true;
   }
 
-  /// 뛰어놀기 — Run 애니메이션 (친밀도 40+)
+  /// 기쁨 전달 — 달려서 마음을 나름
   bool play() {
     if (!canPlay) {
-      _say('조금 더 친해지면 같이 뛸게!');
-      _setActionMessage('친밀도가 더 필요해요');
+      _say('조금 더 마음을 나누면 같이 달려갈게요!');
+      _setActionMessage('마음을 조금 더 나눠 주세요');
       return false;
     }
     _data = _data.copyWith(
       affectionScore: (_data.affectionScore + 5).clamp(0, 100),
     );
-    _say('신난다! 달려달려! 🎾');
-    _setActionMessage('신나게 뛰어놀았어요');
+    _say('신나게 달려서 $petName에게 전해 줄게요! 🎾');
+    _setActionMessage('기쁜 마음을 전달했어요');
     _startWandering(DogState.run, duration: const Duration(seconds: 3));
     _persistDebounced();
     return true;
+  }
+
+  /// 산책 전달 — 무지개다리 길을 따라감
+  void takeWalk() {
+    _data = _data.copyWith(
+      affectionScore: (_data.affectionScore + 3).clamp(0, 100),
+    );
+    _say(
+      favoriteWalkSpot != null
+          ? '$favoriteWalkSpot 길을 따라 $petName에게 갈게요 🦮'
+          : '산책길을 따라 $petName에게 갈게요!',
+    );
+    _setActionMessage('산책길을 따라 전달 중이에요');
+    _startWandering(DogState.walk, duration: const Duration(seconds: 2500));
+    _persistDebounced();
+  }
+
+  /// 킁킁 — 아이 향기를 찾음
+  void sniffAround() {
+    _say('킁킁… $petName 향기가 이쪽에서 나요 👃');
+    _setActionMessage('아이를 찾고 있어요');
+    _playOneShot(DogState.sniff, force: true);
+    _resetIdleTimer();
+  }
+
+  /// 앉아 — 소식을 기다림
+  void sitDown() {
+    _data = _data.copyWith(
+      affectionScore: (_data.affectionScore + 2).clamp(0, 100),
+    );
+    _say('여기서 $petName 소식 기다릴게요 🪑');
+    _setActionMessage('조용히 기다리고 있어요');
+    _playOneShot(DogState.sit, force: true);
+    _resetIdleTimer();
+    _persistDebounced();
+  }
+
+  /// 탐색 — 무지개다리 쪽을 둘러봄
+  void explore() {
+    _data = _data.copyWith(
+      affectionScore: (_data.affectionScore + 2).clamp(0, 100),
+    );
+    _say('무지개다리 쪽을 둘러볼게요 🌿');
+    _setActionMessage('전달 길을 찾고 있어요');
+    _startWandering(DogState.sniffWalk, duration: const Duration(seconds: 2500));
+    _persistDebounced();
   }
 
   Future<void> setCorgiVariant(CorgiVariant variant) async {
@@ -403,10 +456,10 @@ class PetController extends ChangeNotifier {
     _updateHealingMilestones();
     final cat = category ?? LetterCategory.daily;
     lastComfortReply = ComfortReply.forCategory(cat, petName);
-    _say('편지 잘 받았어. 고마워 ✉️');
+    _say('편지 잘 받았어요. 꼭 $petName에게 전해 드릴게요 ✉️');
     _react();
-    _setActionMessage('$petName에게 마음이 전해졌어요');
-    _playOneShot(DogState.sit);
+    _setActionMessage('$petName에게 마음이 전달됐어요');
+    _playOneShot(DogState.sit, force: true);
     _resetIdleTimer();
     await _persist();
     notifyListeners();
@@ -427,7 +480,7 @@ class PetController extends ChangeNotifier {
       photoPath: photoPath,
     );
     _data = _data.withMemory(memory);
-    _say('소중한 추억이 하나 더 남았어 📷');
+    _say('소중한 추억, $petName도 좋아할 거예요 📷');
     _setActionMessage('추억이 저장됐어요');
     await _persist();
     notifyListeners();
@@ -445,11 +498,11 @@ class PetController extends ChangeNotifier {
     );
     _data = _data.withCheckIn(checkIn);
     final comfort = switch (mood) {
-      CheckInMood.veryHard => '오늘 많이 힘들었구나. 괜찮아, 천천히 가자.',
-      CheckInMood.hard => '힘든 날이야. $petName도 응원하고 있어.',
-      CheckInMood.okay => '오늘도 잘 버텼어.',
-      CheckInMood.calm => '마음이 조금 편해진 것 같아.',
-      CheckInMood.grateful => '감사한 마음, 정말 아름다워.',
+      CheckInMood.veryHard => '오늘 많이 힘드셨죠. 천천히 쉬어요.',
+      CheckInMood.hard => '힘든 날이에요. 제가 곁에 있을게요.',
+      CheckInMood.okay => '오늘도 잘 버티셨어요.',
+      CheckInMood.calm => '마음이 조금 편해진 것 같아요.',
+      CheckInMood.grateful => '감사한 마음, 정말 아름다워요.',
     };
     _say(comfort);
     await _persist();
@@ -459,7 +512,7 @@ class PetController extends ChangeNotifier {
   void _checkSpecialDays() {
     if (_data.isMemorialDay) {
       showMemorialDayDialog = true;
-      _say('오늘은 $petName의 기일이에요. 편지를 써볼까요? 🕯️');
+      _say('오늘은 $petName의 기일이에요. 편지를 전해 드릴까요? 🕯️');
     } else if (_data.isBirthday) {
       showMemorialDayDialog = true;
       _say('오늘은 $petName의 생일이에요. 축하해 🎂');

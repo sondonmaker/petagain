@@ -66,6 +66,9 @@ flutter:
     - assets/corgi/corgi-asset(notail).png
     - assets/corgi/with_tail/
     - assets/corgi/no_tail/
+    - assets/corgi/corgi2/with_tail/
+    - assets/corgi/corgi2/no_tail/
+    - assets/corgi/corgi2/cell_layout.json
     - assets/corgi/tricolor/with_tail/
     - assets/corgi/tricolor/no_tail/
     - assets/corgi/sheets/

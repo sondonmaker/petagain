@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../models/messenger_corgi.dart';
 import '../models/corgi_animation_config.dart';
 import '../models/dog_state.dart';
 import '../services/pet_controller.dart';
@@ -254,6 +255,15 @@ class _WelcomeStep extends StatelessWidget {
               color: Colors.white,
             ),
           ),
+          const SizedBox(height: 8),
+          Text(
+            MessengerCorgi.tagline,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
             '떠난 아이를 기억하고\n마음을 천천히 정리하는 공간',
@@ -272,7 +282,7 @@ class _WelcomeStep extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              '편지 · 추억 · 치유 여정을 통해\n그리움을 품 안에 담아보세요',
+              '전달 코기 ${MessengerCorgi.name}이\n사랑과 편지를 무지개다리 너머로 전해 드려요',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white.withValues(alpha: 0.85), height: 1.5),
             ),
@@ -524,13 +534,15 @@ class _AvatarStep extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Text(
-            '추억 속 동반자',
+            '전달 코기 만나기',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
           ),
           const SizedBox(height: 8),
           Text(
-            '코기 아바타가 곁에서 함께할 거예요',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
+            '${MessengerCorgi.name}은 천국에 사는 전달 코기예요.\n'
+            '당신의 사랑과 편지를 무지개다리 너머 아이에게 전해 줘요.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.8), height: 1.5),
           ),
           const SizedBox(height: 24),
           CorgiSprite(

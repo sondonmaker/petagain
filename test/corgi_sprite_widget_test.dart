@@ -40,7 +40,7 @@ void main() {
               .imagePath(CorgiVariant.withTail),
           frames: 5,
           frameWidth: 32,
-          frameHeight: 28,
+          frameHeight: 48,
           duration: const Duration(milliseconds: 500),
           loop: true,
         ),

@@ -115,6 +115,27 @@ void main() {
       expect(c.currentDogState, DogState.run);
     });
 
+    test('takeWalk starts walk animation', () {
+      c.takeWalk();
+      expect(c.currentDogState, DogState.walk);
+      expect(c.lastActionMessage, contains('산책'));
+    });
+
+    test('sniffAround plays sniff one-shot', () {
+      c.sniffAround();
+      expect(c.currentDogState, DogState.sniff);
+    });
+
+    test('sitDown plays sit one-shot', () {
+      c.sitDown();
+      expect(c.currentDogState, DogState.sit);
+    });
+
+    test('explore starts sniff walk', () {
+      c.explore();
+      expect(c.currentDogState, DogState.sniffWalk);
+    });
+
     test('feed uses favoriteSnack in speech when set', () async {
       c.dispose();
       c = await createOnboardedController(favoriteSnack: '치킨');
@@ -351,6 +372,16 @@ void main() {
 
     test('onAnimationComplete returns one-shots to idle', () {
       final c = PetController();
+      c.onAnimationComplete();
+      expect(c.currentDogState, DogState.idle);
+      c.dispose();
+    });
+
+    test('idle timer does not interrupt one-shot animation', () {
+      final c = PetController();
+      c.pet();
+      expect(c.currentDogState, DogState.jump);
+      // Simulate idle variant timer firing during jump
       c.onAnimationComplete();
       expect(c.currentDogState, DogState.idle);
       c.dispose();

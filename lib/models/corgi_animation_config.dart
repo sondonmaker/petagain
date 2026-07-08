@@ -9,54 +9,70 @@ enum CorgiVariant {
 extension CorgiVariantX on CorgiVariant {
   String get label => this == CorgiVariant.withTail ? '꼬리 O' : '꼬리 X';
 
-  /// 슬라이스 폴더 (레거시)
-  String get assetFolder =>
-      this == CorgiVariant.withTail ? 'with_tail' : 'no_tail';
+  String get assetFolder => this == CorgiVariant.withTail
+      ? 'corgi2/with_tail'
+      : 'corgi2/no_tail';
 
-  /// 원본 800×512 스프라이트 시트 — 슬라이스 없이 앱에서 직접 재생
   String get sheetAssetPath => switch (this) {
         CorgiVariant.withTail => 'assets/corgi/corgi-asset.png',
         CorgiVariant.noTail => 'assets/corgi/corgi-asset(notail).png',
       };
 }
 
-/// Pixelcave 800×512 시트 그리드 레이아웃
+/// Pixelcave 800×512 시트 그리드 (레거시 atlas 참조용)
 class CorgiSpriteAtlas {
   CorgiSpriteAtlas._();
 
   static const int sheetWidth = 800;
   static const int sheetHeight = 512;
   static const int rowHeight = 64;
-  static const int frameWidth = 32;
-  static const int frameHeight = 28;
-  static const int spriteOx = 16;
-  static const int spriteOy = 18;
-  static const int framePitch = 64;
 
-  /// 행별 첫 프레임 x (자동 감지값, walk만 111)
-  static const List<int> rowOriginX = [112, 112, 112, 112, 111, 112, 112, 112];
+  static const List<List<int>> rowFrameStarts = [
+    [112, 176, 241, 307, 374, 439, 504, 569, 634, 698, 761],
+    [112, 176, 240, 304, 368],
+    [112, 176, 240, 304, 368],
+    [112, 176, 240, 304, 368, 432, 496, 560, 624],
+    [112, 176, 240, 304, 368],
+    [112, 176, 240, 304, 368, 432, 496, 560],
+    [112, 176, 240, 304, 368, 432, 496, 560],
+    [112, 176, 240, 304, 368, 432, 496, 560],
+  ];
+
+  static const List<int> rowFrameWidth = [64, 32, 32, 32, 64, 64, 64, 64];
+  static const int frameHeight = 48;
+
+  static int frameWidthForRow(int row) => rowFrameWidth[row];
+
+  /// 시트 상 인접 오렌지 박스 간격 (마지막 프레임은 시트 끝까지)
+  static int frameWidthAt(int row, int frameIndex) {
+    final starts = rowFrameStarts[row];
+    if (frameIndex < starts.length - 1) {
+      return starts[frameIndex + 1] - starts[frameIndex];
+    }
+    return sheetWidth - starts[frameIndex];
+  }
 
   static double frameLeft(int row, int frameIndex) =>
-      (rowOriginX[row] + frameIndex * framePitch + spriteOx).toDouble();
+      rowFrameStarts[row][frameIndex].toDouble();
 
-  static double frameTop(int row) => (row * rowHeight + spriteOy).toDouble();
+  static double frameTop(int row) => (row * rowHeight).toDouble();
 }
 
-/// 웰시코기 스프라이트 시트 설정 (32×28px per frame)
-///
-/// 공식 스펙: https://pixelcave.itch.io/animated-corgi-sprite
-/// Jump 11 | Idle1 5 | Idle2 5 | Sit 9 | Walk 5 | Run 8 | Sniff 8 | Sniff walk 8
+/// 웰시코기 스프라이트 설정 — corgi2 고정 셀 슬라이스
 class CorgiAnimationConfig {
   const CorgiAnimationConfig({
     required this.state,
     required this.sheetRow,
     required this.frames,
     required this.duration,
+    required this.sliceFrameWidth,
+    required this.sliceFrameHeight,
     this.loop = true,
     this.oneShot = false,
     this.wandering = false,
     this.description = '',
     this.fileName = '',
+    this.frameStripWidths,
   });
 
   final DogState state;
@@ -67,15 +83,40 @@ class CorgiAnimationConfig {
   final bool oneShot;
   final bool wandering;
   final String description;
-
-  /// 슬라이스 파일명 (선택, `useSlicedAssets` 시)
   final String fileName;
 
-  static const int frameWidth = CorgiSpriteAtlas.frameWidth;
-  static const int frameHeight = CorgiSpriteAtlas.frameHeight;
+  final int sliceFrameWidth;
+  final int sliceFrameHeight;
 
-  /// true = 원본 800×512 시트에서 행 단위 재생 (검은 배경 합성 이슈 있음)
-  /// false = 투명 슬라이스 PNG 사용 (권장)
+  /// 스트립 내 프레임별 실제 너비 (오렌지 박스 간격). null이면 균일 [sliceFrameWidth].
+  final List<int>? frameStripWidths;
+
+  int get frameWidth => sliceFrameWidth;
+  int get frameHeight => sliceFrameHeight;
+  int get layoutFrameWidth {
+    if (frameStripWidths == null || frameStripWidths!.isEmpty) {
+      return sliceFrameWidth;
+    }
+    return frameStripWidths!.reduce((a, b) => a > b ? a : b);
+  }
+
+  int layoutFrameWidthFor(CorgiVariant variant) => layoutFrameWidth;
+
+  int frameStripWidthAt(int index) {
+    if (frameStripWidths != null && index < frameStripWidths!.length) {
+      return frameStripWidths![index];
+    }
+    return sliceFrameWidth;
+  }
+
+  int frameStripXAt(int index) {
+    var x = 0;
+    for (var i = 0; i < index; i++) {
+      x += frameStripWidthAt(i);
+    }
+    return x;
+  }
+
   static const bool useAtlas = false;
 
   String sheetPath(CorgiVariant variant) => variant.sheetAssetPath;
@@ -88,8 +129,11 @@ class CorgiAnimationConfig {
       state: DogState.jump,
       sheetRow: 0,
       fileName: 'corgi_jump.png',
-      frames: 11,
-      duration: Duration(milliseconds: 770),
+      frames: 4,
+      sliceFrameWidth: 64,
+      sliceFrameHeight: 48,
+      frameStripWidths: [64, 64, 64, 64],
+      duration: Duration(milliseconds: 420),
       loop: false,
       oneShot: true,
       description: '기뻐서 점프 — 쓰다듬기/터치',
@@ -99,6 +143,8 @@ class CorgiAnimationConfig {
       sheetRow: 1,
       fileName: 'corgi_idle1.png',
       frames: 5,
+      sliceFrameWidth: 32,
+      sliceFrameHeight: 48,
       duration: Duration(milliseconds: 500),
       description: '기본 숨쉬기 대기',
     ),
@@ -107,6 +153,8 @@ class CorgiAnimationConfig {
       sheetRow: 2,
       fileName: 'corgi_idle2.png',
       frames: 5,
+      sliceFrameWidth: 32,
+      sliceFrameHeight: 48,
       duration: Duration(milliseconds: 500),
       description: '대기 변형 — 자동 전환',
     ),
@@ -115,6 +163,8 @@ class CorgiAnimationConfig {
       sheetRow: 3,
       fileName: 'corgi_sit.png',
       frames: 9,
+      sliceFrameWidth: 32,
+      sliceFrameHeight: 48,
       duration: Duration(milliseconds: 810),
       loop: false,
       oneShot: true,
@@ -125,6 +175,8 @@ class CorgiAnimationConfig {
       sheetRow: 4,
       fileName: 'corgi_walk.png',
       frames: 5,
+      sliceFrameWidth: 64,
+      sliceFrameHeight: 48,
       duration: Duration(milliseconds: 500),
       wandering: true,
       description: '걷기 — 간식 먹기, 산책',
@@ -134,6 +186,8 @@ class CorgiAnimationConfig {
       sheetRow: 5,
       fileName: 'corgi_run.png',
       frames: 8,
+      sliceFrameWidth: 64,
+      sliceFrameHeight: 48,
       duration: Duration(milliseconds: 560),
       wandering: true,
       description: '달리기 — 행복할 때, 신나게 놀기',
@@ -143,6 +197,8 @@ class CorgiAnimationConfig {
       sheetRow: 6,
       fileName: 'corgi_sniff.png',
       frames: 8,
+      sliceFrameWidth: 64,
+      sliceFrameHeight: 48,
       duration: Duration(milliseconds: 720),
       loop: false,
       oneShot: true,
@@ -153,6 +209,9 @@ class CorgiAnimationConfig {
       sheetRow: 7,
       fileName: 'corgi_sniff_walk.png',
       frames: 8,
+      sliceFrameWidth: 64,
+      sliceFrameHeight: 48,
+      frameStripWidths: [64, 64, 64, 64, 64, 63, 64, 64],
       duration: Duration(milliseconds: 800),
       wandering: true,
       description: '킁킁 걷기 — 탐색, 배고플 때 산책',

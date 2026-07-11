@@ -42,17 +42,19 @@ void main() {
       }
     });
 
-    test('uniform slice frame widths per animation row', () {
+    test('content-trimmed slice frame widths per animation', () {
       final jump = CorgiAnimationConfig.forState(DogState.jump);
-      expect(jump.sliceFrameWidth, 64);
-      expect(jump.layoutFrameWidthFor(CorgiVariant.withTail), 64);
+      expect(jump.sliceFrameWidth, 32);
+      expect(jump.layoutFrameWidthFor(CorgiVariant.withTail), 32);
       expect(jump.frameHeight, 48);
+      expect(jump.frameStripWidths, [32, 32, 32, 25]);
 
       final idle = CorgiAnimationConfig.forState(DogState.idle);
       expect(idle.sliceFrameWidth, 32);
 
       final sniff = CorgiAnimationConfig.forState(DogState.sniff);
-      expect(sniff.sliceFrameWidth, 64);
+      expect(sniff.sliceFrameWidth, 38);
+      expect(sniff.frameStripWidths, [38, 37, 37, 38, 37, 37, 38, 38]);
     });
 
     test('atlas frame positions stay within 800x512 sheet', () {

@@ -47,15 +47,15 @@
   "row_frame_height": 48,
   "animations": {
     "with_tail/jump": {
-      "frameWidth": 64,
+      "frameWidth": 32,
       "frameHeight": 48,
       "frames": 4,
-      "stripWidth": 256,
+      "stripWidth": 121,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64
+        32,
+        32,
+        32,
+        25
       ]
     },
     "with_tail/idle1": {
@@ -88,90 +88,90 @@
       "frameWidth": 32,
       "frameHeight": 48,
       "frames": 9,
-      "stripWidth": 288,
+      "stripWidth": 275,
       "frameWidths": [
         32,
         32,
-        32,
-        32,
-        32,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "with_tail/walk": {
+      "frameWidth": 35,
+      "frameHeight": 48,
+      "frames": 5,
+      "stripWidth": 163,
+      "frameWidths": [
+        35,
         32,
         32,
         32,
         32
       ]
     },
-    "with_tail/walk": {
-      "frameWidth": 64,
-      "frameHeight": 48,
-      "frames": 5,
-      "stripWidth": 320,
-      "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64
-      ]
-    },
     "with_tail/run": {
-      "frameWidth": 64,
+      "frameWidth": 34,
       "frameHeight": 48,
       "frames": 8,
-      "stripWidth": 512,
+      "stripWidth": 260,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64
+        34,
+        33,
+        32,
+        32,
+        32,
+        32,
+        32,
+        33
       ]
     },
     "with_tail/sniff": {
-      "frameWidth": 64,
+      "frameWidth": 38,
       "frameHeight": 48,
       "frames": 8,
-      "stripWidth": 512,
+      "stripWidth": 300,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64
+        38,
+        37,
+        37,
+        38,
+        37,
+        37,
+        38,
+        38
       ]
     },
     "with_tail/sniff_walk": {
-      "frameWidth": 64,
+      "frameWidth": 38,
       "frameHeight": 48,
       "frames": 8,
-      "stripWidth": 511,
+      "stripWidth": 300,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64,
-        63,
-        64,
-        64
+        38,
+        37,
+        37,
+        38,
+        37,
+        37,
+        38,
+        38
       ]
     },
     "no_tail/jump": {
-      "frameWidth": 64,
+      "frameWidth": 32,
       "frameHeight": 48,
       "frames": 4,
-      "stripWidth": 256,
+      "stripWidth": 121,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64
+        32,
+        32,
+        32,
+        25
       ]
     },
     "no_tail/idle1": {
@@ -204,78 +204,78 @@
       "frameWidth": 32,
       "frameHeight": 48,
       "frames": 9,
-      "stripWidth": 288,
+      "stripWidth": 275,
       "frameWidths": [
         32,
         32,
-        32,
-        32,
-        32,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "no_tail/walk": {
+      "frameWidth": 35,
+      "frameHeight": 48,
+      "frames": 5,
+      "stripWidth": 163,
+      "frameWidths": [
+        35,
         32,
         32,
         32,
         32
       ]
     },
-    "no_tail/walk": {
-      "frameWidth": 64,
-      "frameHeight": 48,
-      "frames": 5,
-      "stripWidth": 320,
-      "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64
-      ]
-    },
     "no_tail/run": {
-      "frameWidth": 64,
+      "frameWidth": 34,
       "frameHeight": 48,
       "frames": 8,
-      "stripWidth": 512,
+      "stripWidth": 260,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64
+        34,
+        33,
+        32,
+        32,
+        32,
+        32,
+        32,
+        33
       ]
     },
     "no_tail/sniff": {
-      "frameWidth": 64,
+      "frameWidth": 38,
       "frameHeight": 48,
       "frames": 8,
-      "stripWidth": 512,
+      "stripWidth": 300,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64,
-        64
+        38,
+        37,
+        37,
+        38,
+        37,
+        37,
+        38,
+        38
       ]
     },
     "no_tail/sniff_walk": {
-      "frameWidth": 64,
+      "frameWidth": 38,
       "frameHeight": 48,
       "frames": 8,
-      "stripWidth": 511,
+      "stripWidth": 300,
       "frameWidths": [
-        64,
-        64,
-        64,
-        64,
-        64,
-        63,
-        64,
-        64
+        38,
+        37,
+        37,
+        38,
+        37,
+        37,
+        38,
+        38
       ]
     }
   },
@@ -284,22 +284,22 @@
       {
         "cellX": 112,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 176,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 176,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 761,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 25
       }
     ],
     "with_tail/idle1": [
@@ -370,212 +370,212 @@
       {
         "cellX": 240,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 31
       },
       {
         "cellX": 304,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 368,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 432,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 496,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 560,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 624,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       }
     ],
     "with_tail/walk": [
       {
         "cellX": 112,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 35
       },
       {
         "cellX": 176,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 240,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 304,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 368,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       }
     ],
     "with_tail/run": [
       {
         "cellX": 114,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 34
       },
       {
         "cellX": 178,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 33
       },
       {
         "cellX": 243,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 307,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 373,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 438,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 503,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 568,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 33
       }
     ],
     "with_tail/sniff": [
       {
         "cellX": 112,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 176,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 240,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 304,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 368,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 432,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 496,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 560,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       }
     ],
     "with_tail/sniff_walk": [
       {
         "cellX": 112,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 176,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 240,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 304,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 368,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 433,
         "cellY": 448,
-        "frameWidth": 63
+        "frameWidth": 37
       },
       {
         "cellX": 496,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 560,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       }
     ],
     "no_tail/jump": [
       {
         "cellX": 112,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 176,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 176,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 761,
         "cellY": 0,
-        "frameWidth": 64
+        "frameWidth": 25
       }
     ],
     "no_tail/idle1": [
@@ -646,190 +646,190 @@
       {
         "cellX": 240,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 31
       },
       {
         "cellX": 304,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 368,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 432,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 496,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 560,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       },
       {
         "cellX": 624,
         "cellY": 192,
-        "frameWidth": 32
+        "frameWidth": 30
       }
     ],
     "no_tail/walk": [
       {
         "cellX": 112,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 35
       },
       {
         "cellX": 176,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 240,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 304,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 368,
         "cellY": 256,
-        "frameWidth": 64
+        "frameWidth": 32
       }
     ],
     "no_tail/run": [
       {
         "cellX": 114,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 34
       },
       {
         "cellX": 178,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 33
       },
       {
         "cellX": 243,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 307,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 373,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 438,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 503,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 32
       },
       {
         "cellX": 568,
         "cellY": 320,
-        "frameWidth": 64
+        "frameWidth": 33
       }
     ],
     "no_tail/sniff": [
       {
         "cellX": 112,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 176,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 240,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 304,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 368,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 432,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 496,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 560,
         "cellY": 384,
-        "frameWidth": 64
+        "frameWidth": 38
       }
     ],
     "no_tail/sniff_walk": [
       {
         "cellX": 112,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 176,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 240,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 304,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 368,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 37
       },
       {
         "cellX": 433,
         "cellY": 448,
-        "frameWidth": 63
+        "frameWidth": 37
       },
       {
         "cellX": 496,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       },
       {
         "cellX": 560,
         "cellY": 448,
-        "frameWidth": 64
+        "frameWidth": 38
       }
     ]
   }

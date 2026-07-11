@@ -132,15 +132,36 @@ def _find_components(frame: Image.Image) -> list[set[tuple[int, int]]]:
     return components
 
 
-def remove_bleed_shards(frame: Image.Image, max_shard_area: int = 24) -> Image.Image:
-    """Drop tiny disconnected blobs from adjacent frame bleed (paws/tail slivers)."""
+def _comp_bbox(comp: set[tuple[int, int]]) -> tuple[int, int, int, int]:
+    xs = [p[0] for p in comp]
+    ys = [p[1] for p in comp]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _bbox_gap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> int:
+    """Horizontal gap between two bboxes (0 if overlapping/touching)."""
+    if a[2] < b[0]:
+        return b[0] - a[2] - 1
+    if b[2] < a[0]:
+        return a[0] - b[2] - 1
+    return 0
+
+
+def remove_bleed_shards(frame: Image.Image) -> Image.Image:
+    """Keep only the main body cluster; drop separated neighbor-frame bleed."""
     components = _find_components(frame)
     if len(components) <= 1:
         return frame
 
-    keep = [c for c in components if len(c) > max_shard_area]
-    if not keep:
-        keep = [max(components, key=len)]
+    main = max(components, key=len)
+    main_bb = _comp_bbox(main)
+    keep = [main]
+    for comp in components:
+        if comp is main:
+            continue
+        # Keep only pieces that touch/near the main body (ears, tongue, etc.)
+        if _bbox_gap(main_bb, _comp_bbox(comp)) <= 1 and len(comp) >= 8:
+            keep.append(comp)
 
     out = Image.new("RGBA", frame.size, (0, 0, 0, 0))
     src_px = frame.load()
@@ -149,6 +170,19 @@ def remove_bleed_shards(frame: Image.Image, max_shard_area: int = 24) -> Image.I
         for x, y in comp:
             dst_px[x, y] = src_px[x, y]
     return out
+
+
+def trim_to_content(frame: Image.Image, pad: int = 0) -> Image.Image:
+    """Crop transparent margins so flip centering does not jump."""
+    bbox = frame.getbbox()
+    if bbox is None:
+        return frame
+    left, top, right, bottom = bbox
+    left = max(0, left - pad)
+    top = 0  # keep full row height for foot alignment
+    right = min(frame.size[0], right + pad)
+    bottom = frame.size[1]
+    return frame.crop((left, top, right, bottom))
 
 
 def _component_count(frame: Image.Image) -> int:
@@ -198,17 +232,20 @@ def slice_to_corgi2(base: Path, cellsize_path: Path) -> None:
 
             widths = frame_widths_for_row(origins, row_index)
             frames = [
-                crop_frame(sheet, cx, cy, fw)
+                trim_to_content(crop_frame(sheet, cx, cy, fw))
                 for (cx, cy), fw in zip(origins, widths)
             ]
 
             if name == "jump":
-                frames, widths = pick_jump_frames(frames, widths)
+                frames, _ = pick_jump_frames(frames, widths)
                 origins = [origins[i] for i in JUMP_EXPORT_INDICES if i < len(origins)]
                 if len(origins) < len(frames):
-                    origins = [origins[min(i, len(origins) - 1)] for i in range(len(frames))]
+                    origins = [
+                        origins[min(i, len(origins) - 1)] for i in range(len(frames))
+                    ]
 
-            strip_w = sum(fw.size[0] for fw in frames)
+            widths = [f.size[0] for f in frames]
+            strip_w = sum(widths)
             strip = Image.new("RGBA", (strip_w, ROW_FRAME_H), (0, 0, 0, 0))
             x = 0
             for frame in frames:

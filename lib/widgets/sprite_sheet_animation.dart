@@ -19,6 +19,7 @@ class SpriteSheetAnimation extends StatefulWidget {
     this.frameStripWidths,
     this.loop = true,
     this.flipX = false,
+    this.displayScale = 1,
     this.onComplete,
     this.atlasRow,
   });
@@ -32,6 +33,8 @@ class SpriteSheetAnimation extends StatefulWidget {
   final Duration duration;
   final bool loop;
   final bool flipX;
+  /// Integer pixel scale applied in paint (layout size = logical × scale).
+  final int displayScale;
   final VoidCallback? onComplete;
   final int? atlasRow;
 
@@ -72,6 +75,7 @@ class SpriteSheetAnimationState extends State<SpriteSheetAnimation>
         oldWidget.frameWidth != widget.frameWidth ||
         oldWidget.frameHeight != widget.frameHeight ||
         oldWidget.layoutFrameWidth != widget.layoutFrameWidth ||
+        oldWidget.displayScale != widget.displayScale ||
         !listEquals(oldWidget.frameStripWidths, widget.frameStripWidths)) {
       _startAnimation();
     }
@@ -180,9 +184,10 @@ class SpriteSheetAnimationState extends State<SpriteSheetAnimation>
   @override
   Widget build(BuildContext context) {
     final frameIndex = _currentFrame.clamp(0, widget.frames - 1);
-    final layoutW = _layoutW.toDouble();
-    final layoutH = widget.frameHeight.toDouble();
-    final frameW = _stripWidthAt(frameIndex).toDouble();
+    final scale = widget.displayScale.clamp(1, 12);
+    final layoutW = (_layoutW * scale).toDouble();
+    final layoutH = (widget.frameHeight * scale).toDouble();
+    final frameW = (_stripWidthAt(frameIndex) * scale).toDouble();
 
     if (_loadFailed) {
       return SizedBox(
@@ -309,7 +314,7 @@ class CorgiSprite extends StatelessWidget {
         : config.imagePath(variant);
     final pixelScale = scale.round().clamp(1, 12);
 
-    final sprite = SpriteSheetAnimation(
+    return SpriteSheetAnimation(
       key: ValueKey(imagePath),
       imagePath: imagePath,
       frames: config.frames,
@@ -320,17 +325,9 @@ class CorgiSprite extends StatelessWidget {
       duration: config.duration,
       loop: config.loop,
       flipX: flipX,
+      displayScale: pixelScale,
       onComplete: onComplete,
       atlasRow: useAtlas ? config.sheetRow : null,
-    );
-
-    if (pixelScale == 1) return sprite;
-
-    return Transform.scale(
-      scale: pixelScale.toDouble(),
-      filterQuality: FilterQuality.none,
-      alignment: Alignment.bottomCenter,
-      child: sprite,
     );
   }
 }

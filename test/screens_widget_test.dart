@@ -192,12 +192,18 @@ void main() {
   });
 
   group('Comfort reply wiring', () {
-    testWidgets('controller sets comfort reply after letter', (tester) async {
+    testWidgets('controller schedules delayed reply after letter', (tester) async {
       final controller = await createOnboardedController();
       try {
         await controller.deliverLetter('테스트', category: LetterCategory.gratitude);
+        expect(controller.lastComfortReply, isNull);
+        expect(controller.pendingMessengerReplies, isNotEmpty);
+        final pending = controller.pendingMessengerReplies.first;
+        controller.processDueMessengerReplies(
+          pending.deliverAt.add(const Duration(seconds: 1)),
+        );
         expect(controller.lastComfortReply, isNotNull);
-        expect(controller.lastComfortReply, isNotEmpty);
+        expect(controller.unreadMessengerReplies, isNotEmpty);
       } finally {
         controller.dispose();
       }

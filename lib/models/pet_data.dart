@@ -3,6 +3,7 @@ import 'check_in.dart';
 import 'home_background.dart';
 import 'letter.dart';
 import 'memory.dart';
+import 'messenger_reply.dart';
 
 class PetData {
   const PetData({
@@ -26,6 +27,7 @@ class PetData {
     this.showMessengerGauges = false,
     this.largeTextMode = false,
     this.highContrastMode = false,
+    this.messengerReplies = const [],
     this.lastFedAt,
     this.lastPettedAt,
     this.lastActiveAt,
@@ -54,11 +56,18 @@ class PetData {
   final bool showMessengerGauges;
   final bool largeTextMode;
   final bool highContrastMode;
+  final List<MessengerReply> messengerReplies;
   final DateTime? lastFedAt;
   final DateTime? lastPettedAt;
   final DateTime? lastActiveAt;
 
   HomeBackground get homeBackground => HomeBackground.byId(homeBackgroundId);
+
+  List<MessengerReply> get unreadMessengerReplies =>
+      messengerReplies.where((r) => r.isUnread).toList();
+
+  List<MessengerReply> get pendingMessengerReplies =>
+      messengerReplies.where((r) => !r.isDelivered).toList();
 
   static PetData initial() => PetData(
         petName: '',
@@ -120,6 +129,7 @@ class PetData {
     bool? showMessengerGauges,
     bool? largeTextMode,
     bool? highContrastMode,
+    List<MessengerReply>? messengerReplies,
     DateTime? lastFedAt,
     DateTime? lastPettedAt,
     DateTime? lastActiveAt,
@@ -145,6 +155,7 @@ class PetData {
       showMessengerGauges: showMessengerGauges ?? this.showMessengerGauges,
       largeTextMode: largeTextMode ?? this.largeTextMode,
       highContrastMode: highContrastMode ?? this.highContrastMode,
+      messengerReplies: messengerReplies ?? this.messengerReplies,
       lastFedAt: lastFedAt ?? this.lastFedAt,
       lastPettedAt: lastPettedAt ?? this.lastPettedAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
@@ -172,6 +183,7 @@ class PetData {
         'showMessengerGauges': showMessengerGauges,
         'largeTextMode': largeTextMode,
         'highContrastMode': highContrastMode,
+        'messengerReplies': messengerReplies.map((r) => r.toJson()).toList(),
         'lastFedAt': lastFedAt?.toIso8601String(),
         'lastPettedAt': lastPettedAt?.toIso8601String(),
         'lastActiveAt': lastActiveAt?.toIso8601String(),
@@ -213,6 +225,9 @@ class PetData {
         showMessengerGauges: json['showMessengerGauges'] as bool? ?? false,
         largeTextMode: json['largeTextMode'] as bool? ?? false,
         highContrastMode: json['highContrastMode'] as bool? ?? false,
+        messengerReplies: (json['messengerReplies'] as List<dynamic>? ?? [])
+            .map((e) => MessengerReply.fromJson(e as Map<String, dynamic>))
+            .toList(),
         lastFedAt: json['lastFedAt'] != null
             ? DateTime.parse(json['lastFedAt'] as String)
             : null,
@@ -231,6 +246,9 @@ extension PetDataMutations on PetData {
   PetData withMemory(Memory memory) => copyWith(memories: [memory, ...memories]);
 
   PetData withCheckIn(CheckIn checkIn) => copyWith(checkIns: [checkIn, ...checkIns]);
+
+  PetData withMessengerReply(MessengerReply reply) =>
+      copyWith(messengerReplies: [reply, ...messengerReplies]);
 
   PetData withMilestone(String id) {
     if (completedMilestones.contains(id)) return this;

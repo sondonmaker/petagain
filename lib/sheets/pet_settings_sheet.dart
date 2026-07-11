@@ -85,27 +85,42 @@ class _PetSettingsSheet extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 20),
-            Text(
-              '전달자 모드',
-              style: TextStyle(fontSize: 13, color: Colors.brown.shade600),
-            ),
-            const SizedBox(height: 4),
-            ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) {
-                return SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('전달·연결 게이지 보기', style: TextStyle(fontSize: 14)),
-                  subtitle: const Text(
-                    '기본은 꺼져 있어요. 켜도 돌봄 의무가 아니에요.',
-                    style: TextStyle(fontSize: 11),
+            const SizedBox(height: 12),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                title: Text(
+                  '고급 · 전달자 게이지',
+                  style: TextStyle(fontSize: 13, color: Colors.brown.shade600),
+                ),
+                subtitle: const Text(
+                  '기본은 숨겨져 있어요. 죄책감이 들 수 있어 권장하지 않아요.',
+                  style: TextStyle(fontSize: 11),
+                ),
+                children: [
+                  ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) {
+                      return SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          '전달·연결 게이지 보기',
+                          style: TextStyle(fontSize: 14),
+                        ),
+                        subtitle: const Text(
+                          '켜도 돌봄 의무가 아니에요',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        value: controller.showMessengerGauges,
+                        activeThumbColor: const Color(0xFF66BB6A),
+                        onChanged: controller.setShowMessengerGauges,
+                      );
+                    },
                   ),
-                  value: controller.showMessengerGauges,
-                  activeThumbColor: const Color(0xFF66BB6A),
-                  onChanged: controller.setShowMessengerGauges,
-                );
-              },
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Text(

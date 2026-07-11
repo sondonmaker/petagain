@@ -11,9 +11,11 @@ import '../sheets/pet_settings_sheet.dart';
 import '../widgets/daily_affirmation_card.dart';
 import '../widgets/interaction_buttons.dart';
 import '../widgets/memorial_day_banner.dart';
+import '../widgets/messenger_inbox_card.dart';
 import '../widgets/pet_stage.dart';
 import '../widgets/recent_memory_preview.dart';
 import '../widgets/status_bar.dart';
+import '../models/messenger_reply.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
@@ -46,8 +48,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    // 홈 카드에서 직접 열도록 — 자동 팝업은 unread가 있을 때만 한 번
+    final unread = _controller.unreadMessengerReplies;
+    if (unread.isEmpty) return;
+
     _lastComfortReplyShown = reply;
-    _controller.clearComfortReply();
     _comfortDialogVisible = true;
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -55,13 +60,18 @@ class _HomeScreenState extends State<HomeScreen> {
         _comfortDialogVisible = false;
         return;
       }
-      await showComfortReplyDialog(
-        context,
-        petName: _controller.petName,
-        reply: reply,
-      );
+      await _openMessengerReply(unread.first);
       _comfortDialogVisible = false;
     });
+  }
+
+  Future<void> _openMessengerReply(MessengerReply reply) async {
+    await showComfortReplyDialog(
+      context,
+      petName: _controller.petName,
+      reply: reply.message,
+    );
+    await _controller.markMessengerReplyRead(reply.id);
   }
 
   void _onActionMessage() {
@@ -122,6 +132,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     DailyAffirmationCard(petName: _controller.petName),
+                    MessengerInboxCard(
+                      controller: _controller,
+                      onOpen: _openMessengerReply,
+                    ),
                     RecentMemoryPreview(controller: _controller),
                     MemorialDayBanner(
                       controller: _controller,

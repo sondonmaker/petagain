@@ -17,14 +17,19 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with SingleTickerProviderStateMixin {
   int _index = 0;
   bool _dialogScheduled = false;
   bool _dialogVisible = false;
+  late final AnimationController _envelopeController;
 
   @override
   void initState() {
     super.initState();
+    _envelopeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
     widget.controller.addListener(_scheduleDialogs);
     WidgetsBinding.instance.addPostFrameCallback((_) => _showPendingDialogs());
   }
@@ -63,9 +68,19 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _onTabSelected(int i) {
+    if (i == _index) return;
+    setState(() => _index = i);
+    // 홈으로 돌아올 때 가벼운 봉투 모션
+    if (i == 0) {
+      _envelopeController.forward(from: 0);
+    }
+  }
+
   @override
   void dispose() {
     widget.controller.removeListener(_scheduleDialogs);
+    _envelopeController.dispose();
     super.dispose();
   }
 
@@ -80,10 +95,54 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: tabs),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            IgnorePointer(
+              ignoring: i != _index,
+              child: AnimatedOpacity(
+                opacity: i == _index ? 1 : 0,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                child: TickerMode(
+                  enabled: i == _index,
+                  child: tabs[i],
+                ),
+              ),
+            ),
+          if (_index == 0)
+            Positioned(
+              right: 28,
+              top: MediaQuery.paddingOf(context).top + 72,
+              child: IgnorePointer(
+                child: FadeTransition(
+                  opacity: Tween<double>(begin: 0.85, end: 0).animate(
+                    CurvedAnimation(
+                      parent: _envelopeController,
+                      curve: Curves.easeOut,
+                    ),
+                  ),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.15),
+                      end: const Offset(0, -0.6),
+                    ).animate(
+                      CurvedAnimation(
+                        parent: _envelopeController,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ),
+                    child: const Text('✉️', style: TextStyle(fontSize: 28)),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _onTabSelected,
         backgroundColor: const Color(0xFFFFFBF7),
         indicatorColor: const Color(0xFFE8F5E9),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,

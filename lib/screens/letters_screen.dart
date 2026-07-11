@@ -205,6 +205,19 @@ class _LettersScreenState extends State<LettersScreen> {
                                 fontSize: 14,
                               ),
                             ),
+                            if (widget.controller
+                                    .pendingReplyForLetter(letter.id) !=
+                                null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                '🕊️ 꼬별이 전하는 중 · 답장 기다리는 중',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.indigo.shade400,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       );

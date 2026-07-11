@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../dev/dev_config.dart';
 import '../dev/sample_pet_data.dart';
 import '../models/comfort_reply.dart';
 import '../models/check_in.dart';
@@ -14,6 +15,7 @@ import '../models/letter.dart';
 import '../models/letter_category.dart';
 import '../models/memory.dart';
 import '../models/messenger_corgi.dart';
+import '../models/messenger_reply.dart';
 import '../models/pet_data.dart';
 import '../models/pet_mood.dart';
 import 'pet_storage.dart';
@@ -49,6 +51,7 @@ class PetController extends ChangeNotifier {
   Timer? _wanderTimer;
   Timer? _oneShotHoldTimer;
   Timer? _saveDebounce;
+  Timer? _messengerReplyTimer;
   bool _disposed = false;
 
   static const Duration idleThreshold = Duration(seconds: 4);
@@ -89,6 +92,12 @@ class PetController extends ChangeNotifier {
   bool get showMessengerGauges => _data.showMessengerGauges;
   bool get largeTextMode => _data.largeTextMode;
   bool get highContrastMode => _data.highContrastMode;
+  List<MessengerReply> get messengerReplies =>
+      List.unmodifiable(_data.messengerReplies);
+  List<MessengerReply> get unreadMessengerReplies =>
+      _data.unreadMessengerReplies;
+  List<MessengerReply> get pendingMessengerReplies =>
+      _data.pendingMessengerReplies;
   DogState get currentDogState => _currentDogState;
 
   DogState _currentDogState = DogState.idle;
@@ -114,6 +123,7 @@ class PetController extends ChangeNotifier {
     if (saved != null) {
       _data = saved;
       _applyOfflineDecay();
+      processDueMessengerReplies();
       notifyListeners();
     }
   }
@@ -183,6 +193,17 @@ class PetController extends ChangeNotifier {
     _startIdleVariantTimer();
     _checkSpecialDays();
     _updateHealingMilestones();
+    processDueMessengerReplies();
+    _messengerReplyTimer?.cancel();
+    _messengerReplyTimer = Timer.periodic(
+      DevConfig.fastMessengerReplies
+          ? const Duration(seconds: 5)
+          : const Duration(minutes: 2),
+      (_) {
+        if (_disposed) return;
+        processDueMessengerReplies();
+      },
+    );
     _hungerTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (_disposed) return;
       if (_data.hungerScore > 0) {
@@ -505,23 +526,36 @@ class PetController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 무지개다리 너머에게 편지 전달
+  /// 무지개다리 너머에게 편지 전달 — 답장은 지연 스케줄로 도착
   Future<void> deliverLetter(String content, {LetterCategory? category}) async {
+    final now = DateTime.now();
+    final cat = category ?? LetterCategory.daily;
     final letter = Letter(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      id: now.millisecondsSinceEpoch.toString(),
       content: content.trim(),
-      createdAt: DateTime.now(),
-      category: category ?? LetterCategory.daily,
+      createdAt: now,
+      category: cat,
     );
-    _data = _data.withLetter(letter).copyWith(
+    final reply = MessengerReply(
+      id: 'reply_${letter.id}',
+      letterId: letter.id,
+      message: ComfortReply.forCategory(cat, petName),
+      category: cat,
+      scheduledAt: now,
+      deliverAt: _scheduleReplyAt(now, cat),
+    );
+    _data = _data
+        .withLetter(letter)
+        .withMessengerReply(reply)
+        .copyWith(
           affectionScore: (_data.affectionScore + 6).clamp(0, 100),
         );
     if (_data.letters.length == 1) {
       _data = _data.withMilestone('first_letter');
     }
     _updateHealingMilestones();
-    final cat = category ?? LetterCategory.daily;
-    lastComfortReply = ComfortReply.forCategory(cat, petName);
+    // 즉시 답장 팝업 대신 지연 전달 — 확인은 작성 시트에서 처리
+    lastComfortReply = null;
     _say('편지 잘 받았어요. 꼭 $petName에게 전해 드릴게요 ✉️');
     _react();
     _setActionMessage('$petName에게 마음이 전달됐어요');
@@ -529,6 +563,66 @@ class PetController extends ChangeNotifier {
     _resetIdleTimer();
     await _persist();
     notifyListeners();
+  }
+
+  DateTime _scheduleReplyAt(DateTime now, LetterCategory category) {
+    if (DevConfig.fastMessengerReplies) {
+      return now.add(const Duration(seconds: 15));
+    }
+    final days = switch (category) {
+      LetterCategory.longing => 2 + _random.nextInt(2), // 2~3
+      LetterCategory.sorry => 2,
+      LetterCategory.gratitude => 1 + _random.nextInt(2), // 1~2
+      LetterCategory.daily => 1,
+    };
+    return now.add(Duration(days: days, hours: _random.nextInt(8)));
+  }
+
+  /// 도착 시각이 된 답장을 전달 완료로 표시
+  bool processDueMessengerReplies([DateTime? now]) {
+    final n = now ?? DateTime.now();
+    var changed = false;
+    final updated = _data.messengerReplies.map((r) {
+      if (r.isDue(n)) {
+        changed = true;
+        return r.copyWith(deliveredAt: n);
+      }
+      return r;
+    }).toList();
+    if (!changed) return false;
+
+    _data = _data.copyWith(messengerReplies: updated);
+    final newestUnread = updated.where((r) => r.isUnread).toList();
+    if (newestUnread.isNotEmpty) {
+      lastComfortReply = newestUnread.first.message;
+      _say('${MessengerCorgi.name}이 $petName의 마음을 가져왔어요 ✉️');
+    }
+    _persistDebounced();
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> markMessengerReplyRead(String replyId) async {
+    final updated = _data.messengerReplies.map((r) {
+      if (r.id == replyId && r.readAt == null) {
+        return r.copyWith(readAt: DateTime.now());
+      }
+      return r;
+    }).toList();
+    _data = _data.copyWith(messengerReplies: updated);
+    if (lastComfortReply != null) {
+      final stillUnread = updated.any((r) => r.isUnread);
+      if (!stillUnread) lastComfortReply = null;
+    }
+    await _persist();
+    notifyListeners();
+  }
+
+  MessengerReply? pendingReplyForLetter(String letterId) {
+    for (final r in _data.messengerReplies) {
+      if (r.letterId == letterId && !r.isDelivered) return r;
+    }
+    return null;
   }
 
   Future<void> addMemory({
@@ -720,6 +814,7 @@ class PetController extends ChangeNotifier {
     _speechTimer?.cancel();
     _wanderTimer?.cancel();
     _oneShotHoldTimer?.cancel();
+    _messengerReplyTimer?.cancel();
     _saveDebounce?.cancel();
     _persist();
     super.dispose();

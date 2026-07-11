@@ -183,14 +183,39 @@ void main() {
 
     tearDown(() => c.dispose());
 
-    test('deliverLetter adds letter and comfort reply', () async {
+    test('deliverLetter adds letter and schedules delayed reply', () async {
       await c.deliverLetter('보고싶어', category: LetterCategory.longing);
       expect(c.letters.length, 1);
       expect(c.letters.first.content, '보고싶어');
       expect(c.letters.first.category, LetterCategory.longing);
-      expect(c.lastComfortReply, isNotNull);
-      expect(c.lastComfortReply, isNotEmpty);
+      expect(c.lastComfortReply, isNull);
+      expect(c.pendingMessengerReplies, isNotEmpty);
       expect(c.currentDogState, DogState.sit);
+    });
+
+    test('processDueMessengerReplies delivers when time passed', () async {
+      await c.deliverLetter('지연 답장');
+      final pending = c.pendingMessengerReplies.first;
+      expect(
+        c.processDueMessengerReplies(
+          pending.deliverAt.add(const Duration(seconds: 1)),
+        ),
+        isTrue,
+      );
+      expect(c.pendingMessengerReplies, isEmpty);
+      expect(c.unreadMessengerReplies, isNotEmpty);
+      expect(c.lastComfortReply, isNotNull);
+    });
+
+    test('markMessengerReplyRead clears unread', () async {
+      await c.deliverLetter('읽기 테스트');
+      final pending = c.pendingMessengerReplies.first;
+      c.processDueMessengerReplies(
+        pending.deliverAt.add(const Duration(seconds: 1)),
+      );
+      final id = c.unreadMessengerReplies.first.id;
+      await c.markMessengerReplyRead(id);
+      expect(c.unreadMessengerReplies, isEmpty);
     });
 
     test('first letter unlocks milestone', () async {
@@ -214,6 +239,11 @@ void main() {
 
     test('clearComfortReply resets', () async {
       await c.deliverLetter('test');
+      final pending = c.pendingMessengerReplies.first;
+      c.processDueMessengerReplies(
+        pending.deliverAt.add(const Duration(seconds: 1)),
+      );
+      expect(c.lastComfortReply, isNotNull);
       c.clearComfortReply();
       expect(c.lastComfortReply, isNull);
     });

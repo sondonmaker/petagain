@@ -8,11 +8,11 @@ class MoodChart extends StatelessWidget {
   final List<CheckIn?> weekData;
 
   static const _colors = [
-    Color(0xFFEF5350),
-    Color(0xFFFF8A65),
-    Color(0xFFFFB74D),
-    Color(0xFF81C784),
-    Color(0xFF66BB6A),
+    Color(0xFFE8A0A0),
+    Color(0xFFF0B89A),
+    Color(0xFFE8D4A8),
+    Color(0xFFB8D4B8),
+    Color(0xFFA8C8B8),
   ];
 
   @override

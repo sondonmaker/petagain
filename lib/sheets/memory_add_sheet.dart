@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../models/memory.dart';
 import '../services/pet_controller.dart';
 
 Future<void> showMemoryAddSheet(BuildContext context, PetController controller) {
@@ -29,6 +30,8 @@ class _MemoryAddSheetState extends State<_MemoryAddSheet> {
   String? _photoPath;
   DateTime? _memoryDate;
   bool _saving = false;
+  MemoryTheme _theme = MemoryTheme.general;
+  final Set<MemorySense> _senses = {};
 
   @override
   void dispose() {
@@ -38,7 +41,8 @@ class _MemoryAddSheetState extends State<_MemoryAddSheet> {
   }
 
   Future<void> _pickPhoto() async {
-    final file = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 800);
+    final file =
+        await _picker.pickImage(source: ImageSource.gallery, maxWidth: 800);
     if (file != null) setState(() => _photoPath = file.path);
   }
 
@@ -60,6 +64,8 @@ class _MemoryAddSheetState extends State<_MemoryAddSheet> {
       content: _contentController.text,
       memoryDate: _memoryDate,
       photoPath: _photoPath,
+      senses: _senses.toList(),
+      theme: _theme,
     );
     if (!mounted) return;
     Navigator.of(context).pop();
@@ -89,6 +95,7 @@ class _MemoryAddSheetState extends State<_MemoryAddSheet> {
               const SizedBox(height: 14),
               TextField(
                 controller: _titleController,
+                onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: '제목',
                   hintText: '예: 첫 산책, 좋아하던 간식',
@@ -102,6 +109,41 @@ class _MemoryAddSheetState extends State<_MemoryAddSheet> {
                   labelText: '이야기',
                   hintText: '그날의 기억을 적어주세요…',
                 ),
+              ),
+              const SizedBox(height: 12),
+              const Text('테마', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: MemoryTheme.values.map((t) {
+                  return ChoiceChip(
+                    label: Text(t.label),
+                    selected: _theme == t,
+                    onSelected: (_) => setState(() => _theme = t),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              const Text('감각', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: MemorySense.values.map((s) {
+                  final selected = _senses.contains(s);
+                  return FilterChip(
+                    label: Text('${s.emoji} ${s.label}'),
+                    selected: selected,
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        _senses.add(s);
+                      } else {
+                        _senses.remove(s);
+                      }
+                    }),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
@@ -135,7 +177,10 @@ class _MemoryAddSheetState extends State<_MemoryAddSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _saving || _titleController.text.trim().isEmpty ? null : _save,
+                  onPressed: _saving || _titleController.text.trim().isEmpty
+                      ? null
+                      : _save,
+                  style: FilledButton.styleFrom(minimumSize: const Size(44, 48)),
                   child: Text(_saving ? '저장 중…' : '추억 저장'),
                 ),
               ),

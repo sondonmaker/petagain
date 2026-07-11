@@ -32,7 +32,7 @@ class ComfortReply {
   }
 }
 
-/// 날짜 기반 오늘의 위로 문구
+/// 날짜·이름 기반 오늘의 위로 문구
 class DailyAffirmation {
   static const _quotes = [
     '그리움은 사랑이 남아있다는 증거예요.',
@@ -45,8 +45,15 @@ class DailyAffirmation {
     '오늘 하늘을 보면, 그도 보고 있을지 몰라요.',
   ];
 
-  static String today() {
+  static String today({String? petName}) {
     final day = DateTime.now().difference(DateTime(2020)).inDays;
+    final name = (petName == null || petName.isEmpty) ? null : petName;
+    if (name != null && day % 3 == 0) {
+      return '오늘은 $name가 보고 싶은 날일 수 있어요. 그래도 괜찮아요.';
+    }
+    if (name != null && day % 3 == 1) {
+      return '$name와의 추억은 사라지지 않아요. 천천히 떠올려도 돼요.';
+    }
     return _quotes[day % _quotes.length];
   }
 }

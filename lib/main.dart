@@ -106,13 +106,47 @@ class _AppRootState extends State<AppRoot> {
       );
     }
 
-    if (_showOnboarding) {
-      return MemorialOnboardingScreen(
-        controller: _controller,
-        onComplete: () => setState(() => _showOnboarding = false),
-      );
-    }
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        Widget child = _showOnboarding
+            ? MemorialOnboardingScreen(
+                controller: _controller,
+                onComplete: () => setState(() => _showOnboarding = false),
+              )
+            : MainShell(controller: _controller);
 
-    return MainShell(controller: _controller);
+        final mq = MediaQuery.of(context);
+        final baseScale = mq.textScaler.scale(1);
+        child = MediaQuery(
+          data: mq.copyWith(
+            textScaler: TextScaler.linear(
+              baseScale * (_controller.largeTextMode ? 1.22 : 1.0),
+            ),
+          ),
+          child: child,
+        );
+
+        if (_controller.highContrastMode) {
+          child = Theme(
+            data: Theme.of(context).copyWith(
+              textTheme: Theme.of(context).textTheme.apply(
+                    bodyColor: const Color(0xFF3E2723),
+                    displayColor: const Color(0xFF3E2723),
+                  ),
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFF5D4037),
+                brightness: Brightness.light,
+                primary: const Color(0xFF4E342E),
+                onSurface: const Color(0xFF3E2723),
+              ),
+            ),
+            child: child,
+          );
+        }
+
+        return child;
+      },
+    );
   }
 }

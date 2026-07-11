@@ -43,7 +43,7 @@ void main() {
         expect(find.text('홈'), findsOneWidget);
         expect(find.text('추억'), findsOneWidget);
         expect(find.text('위로'), findsOneWidget);
-        expect(find.text('여정'), findsOneWidget);
+        expect(find.text('기록'), findsOneWidget);
       } finally {
         controller.dispose();
       }
@@ -108,7 +108,7 @@ void main() {
         expect(find.text('추억 아카이브'), findsOneWidget);
         expect(find.text('추억 한 줄'), findsOneWidget);
         expect(find.textContaining('한강'), findsOneWidget);
-        expect(find.text('소중한 추억을 남겨보세요'), findsOneWidget);
+        expect(find.textContaining('소중한 추억을 남겨보세요'), findsOneWidget);
       } finally {
         controller.dispose();
       }
@@ -145,13 +145,13 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('치유 여정'), findsOneWidget);
+        expect(find.text('마음 기록'), findsWidgets);
         expect(find.text('오늘의 마음'), findsOneWidget);
-        expect(find.text('최근 7일 감정'), findsOneWidget);
-        expect(find.text('체크인 기록'), findsOneWidget);
-        expect(find.textContaining('지나온 여정'), findsOneWidget);
-        expect(find.textContaining('앞으로의 여정'), findsWidgets);
-        expect(find.text('기록 요약'), findsOneWidget);
+        expect(find.text('최근 7일 마음 흐름'), findsOneWidget);
+        expect(find.textContaining('함께 지나온 날'), findsOneWidget);
+        expect(find.textContaining('앞으로 만날 수 있는 순간'), findsOneWidget);
+        expect(find.text('남겨둔 것들'), findsOneWidget);
+        expect(find.textContaining('재애도도 괜찮아요'), findsOneWidget);
       } finally {
         controller.dispose();
       }
@@ -165,7 +165,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.widgetWithText(FilledButton, '감정 체크인'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, '마음 남기기'), findsOneWidget);
       } finally {
         controller.dispose();
       }

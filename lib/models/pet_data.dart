@@ -23,6 +23,9 @@ class PetData {
     this.favoriteWalkSpot,
     this.corgiVariant = CorgiVariant.withTail,
     this.homeBackgroundId = 'painted',
+    this.showMessengerGauges = false,
+    this.largeTextMode = false,
+    this.highContrastMode = false,
     this.lastFedAt,
     this.lastPettedAt,
     this.lastActiveAt,
@@ -46,6 +49,11 @@ class PetData {
   final String? favoriteWalkSpot;
   final CorgiVariant corgiVariant;
   final String homeBackgroundId;
+
+  /// v2: 전달/연결 게이지는 기본 OFF (죄책감 최소화)
+  final bool showMessengerGauges;
+  final bool largeTextMode;
+  final bool highContrastMode;
   final DateTime? lastFedAt;
   final DateTime? lastPettedAt;
   final DateTime? lastActiveAt;
@@ -109,6 +117,9 @@ class PetData {
     String? favoriteWalkSpot,
     CorgiVariant? corgiVariant,
     String? homeBackgroundId,
+    bool? showMessengerGauges,
+    bool? largeTextMode,
+    bool? highContrastMode,
     DateTime? lastFedAt,
     DateTime? lastPettedAt,
     DateTime? lastActiveAt,
@@ -131,6 +142,9 @@ class PetData {
       favoriteWalkSpot: favoriteWalkSpot ?? this.favoriteWalkSpot,
       corgiVariant: corgiVariant ?? this.corgiVariant,
       homeBackgroundId: homeBackgroundId ?? this.homeBackgroundId,
+      showMessengerGauges: showMessengerGauges ?? this.showMessengerGauges,
+      largeTextMode: largeTextMode ?? this.largeTextMode,
+      highContrastMode: highContrastMode ?? this.highContrastMode,
       lastFedAt: lastFedAt ?? this.lastFedAt,
       lastPettedAt: lastPettedAt ?? this.lastPettedAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
@@ -155,6 +169,9 @@ class PetData {
         'favoriteWalkSpot': favoriteWalkSpot,
         'corgiVariant': corgiVariant.name,
         'homeBackgroundId': homeBackgroundId,
+        'showMessengerGauges': showMessengerGauges,
+        'largeTextMode': largeTextMode,
+        'highContrastMode': highContrastMode,
         'lastFedAt': lastFedAt?.toIso8601String(),
         'lastPettedAt': lastPettedAt?.toIso8601String(),
         'lastActiveAt': lastActiveAt?.toIso8601String(),
@@ -193,6 +210,9 @@ class PetData {
         homeBackgroundId: HomeBackground.byId(
           json['homeBackgroundId'] as String?,
         ).id,
+        showMessengerGauges: json['showMessengerGauges'] as bool? ?? false,
+        largeTextMode: json['largeTextMode'] as bool? ?? false,
+        highContrastMode: json['highContrastMode'] as bool? ?? false,
         lastFedAt: json['lastFedAt'] != null
             ? DateTime.parse(json['lastFedAt'] as String)
             : null,

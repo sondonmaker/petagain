@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models/corgi_animation_config.dart';
+import '../models/messenger_corgi.dart';
 import '../services/pet_controller.dart';
 import 'floating_hearts.dart';
 import 'speech_bubble.dart';
@@ -24,8 +25,8 @@ class PetStage extends StatefulWidget {
 }
 
 class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin {
-  static const double _baseBottom = 36;
-  static const double _shadowBottom = 28;
+  static const double _baseBottom = 20;
+  static const double _shadowBottom = 12;
   static const double _edgeMargin = 10;
 
   final math.Random _random = math.Random();
@@ -152,9 +153,10 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
                     2;
             final petH = config.frameHeight * pixelScale;
             final maxDx = (constraints.maxWidth * 0.5 - petHalfW - _edgeMargin)
-                .clamp(60.0, constraints.maxWidth * 0.48);
-            final maxDy = (constraints.maxHeight - _baseBottom - petH - _edgeMargin)
-                .clamp(100.0, constraints.maxHeight * 0.78);
+                .clamp(0.0, constraints.maxWidth * 0.48);
+            final rawMaxDy =
+                constraints.maxHeight - _baseBottom - petH - _edgeMargin;
+            final maxDy = rawMaxDy > 0 ? rawMaxDy : 0.0;
             final dx = _wanderOffset.dx * maxDx;
             final dy = _wanderOffset.dy * maxDy;
             final wanderX = snapToPixel(dx, dpr);
@@ -201,19 +203,78 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
                               ),
                             GestureDetector(
                               onTap: widget.controller.onTapPet,
+                              onLongPress: () => _showMessengerInfo(context),
                               behavior: HitTestBehavior.opaque,
-                              child: CorgiSprite(
-                                key: ValueKey(
-                                  '${widget.controller.corgiVariant.name}_'
-                                  '${widget.controller.currentDogState.name}_'
-                                  '${config.imagePath(widget.controller.corgiVariant)}',
-                                ),
-                                config: config,
-                                variant: widget.controller.corgiVariant,
-                                scale: pixelScale.toDouble(),
-                                flipX: flipX,
-                                onComplete:
-                                    widget.controller.onAnimationComplete,
+                              child: Semantics(
+                                button: true,
+                                label:
+                                    '${MessengerCorgi.name}, ${MessengerCorgi.roleTitle}. 두 번 탭하면 쓰다듬고, 길게 누르면 설명을 들어요.',
+                                child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      CorgiSprite(
+                                        key: ValueKey(
+                                          '${widget.controller.corgiVariant.name}_'
+                                          '${widget.controller.currentDogState.name}_'
+                                          '${config.imagePath(widget.controller.corgiVariant)}',
+                                        ),
+                                        config: config,
+                                        variant: widget.controller.corgiVariant,
+                                        scale: pixelScale.toDouble(),
+                                        flipX: flipX,
+                                        onComplete:
+                                            widget.controller.onAnimationComplete,
+                                      ),
+                                      Positioned(
+                                        right: -4,
+                                        top: -2,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.92),
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(
+                                              color: const Color(0xFFFFE0B2),
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            '✉️',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  GestureDetector(
+                                    onTap: () => _showMessengerInfo(context),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.9),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: const Color(0xFFFFE0B2),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        MessengerCorgi.roleTag,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.brown.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                               ),
                             ),
                           ],
@@ -227,6 +288,26 @@ class _PetStageState extends State<PetStage> with SingleTickerProviderStateMixin
           },
         );
       },
+    );
+  }
+
+  void _showMessengerInfo(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('${MessengerCorgi.name} · ${MessengerCorgi.roleTitle}'),
+        content: Text(
+          MessengerCorgi.explainRole(widget.controller.petName),
+          style: const TextStyle(height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('알겠어요'),
+          ),
+        ],
+      ),
     );
   }
 }

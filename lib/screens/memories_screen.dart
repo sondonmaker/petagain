@@ -2,15 +2,23 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../models/memory.dart';
 import '../services/pet_controller.dart';
 import '../sheets/memory_add_sheet.dart';
 import '../sheets/memory_detail_sheet.dart';
 import '../widgets/page_chrome.dart';
 
-class MemoriesScreen extends StatelessWidget {
+class MemoriesScreen extends StatefulWidget {
   const MemoriesScreen({super.key, required this.controller});
 
   final PetController controller;
+
+  @override
+  State<MemoriesScreen> createState() => _MemoriesScreenState();
+}
+
+class _MemoriesScreenState extends State<MemoriesScreen> {
+  MemoryTheme? _themeFilter;
 
   String _formatDate(DateTime? dt) {
     if (dt == null) return '';
@@ -20,6 +28,7 @@ class MemoriesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     return MemorialPageScaffold(
       topColor: AppColors.leafSoft,
       bottomColor: AppColors.skyBottom,
@@ -39,9 +48,13 @@ class MemoriesScreen extends StatelessWidget {
               final db = b.memoryDate ?? b.createdAt;
               return db.compareTo(da);
             });
+          final filtered = _themeFilter == null
+              ? memories
+              : memories.where((m) => m.theme == _themeFilter).toList();
 
           return CustomScrollView(
             slivers: [
+              // Sticky-ish header via pinned isn't needed; keep filters near top
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 sliver: SliverToBoxAdapter(
@@ -53,14 +66,34 @@ class MemoriesScreen extends StatelessWidget {
                         subtitle:
                             '${controller.petName}와 함께한 ${controller.daysLivedTogether}일의 기록',
                       ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          SoftFilterChip(
+                            label: '전체',
+                            selected: _themeFilter == null,
+                            onSelected: (_) =>
+                                setState(() => _themeFilter = null),
+                          ),
+                          ...MemoryTheme.values.map(
+                            (t) => SoftFilterChip(
+                              label: t.label,
+                              selected: _themeFilter == t,
+                              onSelected: (_) => setState(
+                                () => _themeFilter =
+                                    _themeFilter == t ? null : t,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                       if (controller.favoriteWalkSpot != null) ...[
                         const SizedBox(height: 10),
                         Text(
                           '🌳 ${controller.favoriteWalkSpot}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.inkSoft,
-                          ),
+                          style: AppTextStyles.caption,
                         ),
                       ],
                       if (controller.memorialStory != null &&
@@ -70,31 +103,30 @@ class MemoriesScreen extends StatelessWidget {
                           color: Colors.white.withValues(alpha: 0.92),
                           child: Text(
                             controller.memorialStory!,
-                            style: const TextStyle(
-                              fontStyle: FontStyle.italic,
-                              height: 1.55,
-                              color: AppColors.inkSoft,
-                            ),
+                            style: AppTextStyles.bodyItalic,
                           ),
-                        ),
-                      ],
-                      if (controller.photoPath != null) ...[
-                        const SizedBox(height: 16),
-                        _SafeFileImage(
-                          path: controller.photoPath!,
-                          height: 180,
-                          borderRadius: 18,
                         ),
                       ],
                     ],
                   ),
                 ),
               ),
-              if (memories.isEmpty)
-                const SliverToBoxAdapter(
+              if (filtered.isEmpty)
+                SliverToBoxAdapter(
                   child: EmptyStateHint(
                     emoji: '📷',
-                    message: '소중한 추억을 남겨보세요',
+                    message: _themeFilter == null
+                        ? '소중한 추억을 남겨보세요. 천천히요.'
+                        : '이 테마의 추억이 아직 없어요',
+                    action: FilledButton.icon(
+                      onPressed: () => showMemoryAddSheet(context, controller),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.leaf,
+                        minimumSize: const Size(44, 44),
+                      ),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('추억 추가'),
+                    ),
                   ),
                 )
               else
@@ -103,13 +135,15 @@ class MemoriesScreen extends StatelessWidget {
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, i) {
-                        final m = memories[i];
+                        final m = filtered[i];
                         return _TimelineMemoryCard(
                           title: m.title,
                           dateLabel: _formatDate(m.memoryDate),
                           content: m.content,
                           photoPath: m.photoPath,
-                          isLast: i == memories.length - 1,
+                          senses: m.senses,
+                          theme: m.theme,
+                          isLast: i == filtered.length - 1,
                           onTap: () => showMemoryDetailSheet(
                             context,
                             controller,
@@ -117,7 +151,7 @@ class MemoriesScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      childCount: memories.length,
+                      childCount: filtered.length,
                     ),
                   ),
                 ),
@@ -136,15 +170,33 @@ class _TimelineMemoryCard extends StatelessWidget {
     required this.content,
     required this.isLast,
     required this.onTap,
+    required this.theme,
     this.photoPath,
+    this.senses = const [],
   });
 
   final String title;
   final String dateLabel;
   final String content;
   final String? photoPath;
+  final List<MemorySense> senses;
+  final MemoryTheme theme;
   final bool isLast;
   final VoidCallback onTap;
+
+  Color get _markerColor => switch (theme) {
+        MemoryTheme.memorial => const Color(0xFF7E57C2),
+        MemoryTheme.lastDay => const Color(0xFF5C6BC0),
+        MemoryTheme.firstMeeting => AppColors.amber,
+        MemoryTheme.general => AppColors.leaf,
+      };
+
+  Color get _lineColor => switch (theme) {
+        MemoryTheme.memorial => const Color(0xFFD1C4E9),
+        MemoryTheme.lastDay => const Color(0xFFC5CAE9),
+        MemoryTheme.firstMeeting => const Color(0xFFFFE0B2),
+        MemoryTheme.general => const Color(0xFFC8E6C9),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -152,53 +204,90 @@ class _TimelineMemoryCard extends StatelessWidget {
       children: [
         if (!isLast)
           Positioned(
-            left: 5,
-            top: 14,
+            left: 7,
+            top: 18,
             bottom: 0,
-            child: Container(width: 2, color: const Color(0xFFC8E6C9)),
+            child: Container(width: 2.5, color: _lineColor),
           ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.only(bottom: 18),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(
-                width: 12,
-                child: Padding(
-                  padding: EdgeInsets.only(top: 10),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.leaf,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox(width: 12, height: 12),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: _markerColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _markerColor.withValues(alpha: 0.35),
+                        blurRadius: 4,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: SoftCard(
                   onTap: onTap,
                   padding: const EdgeInsets.all(14),
+                  borderColor: theme == MemoryTheme.memorial
+                      ? const Color(0xFFD1C4E9)
+                      : AppColors.line,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          color: AppColors.ink,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(title, style: AppTextStyles.cardTitle),
+                          ),
+                          if (theme != MemoryTheme.general)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _markerColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                theme.label,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: _markerColor,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       if (dateLabel.isNotEmpty) ...[
                         const SizedBox(height: 2),
-                        Text(
-                          dateLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.muted,
-                          ),
+                        Text(dateLabel, style: AppTextStyles.caption),
+                      ],
+                      if (senses.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          children: senses
+                              .map(
+                                (s) => Text(
+                                  '${s.emoji} ${s.label}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.inkSoft,
+                                  ),
+                                ),
+                              )
+                              .toList(),
                         ),
                       ],
                       if (content.trim().isNotEmpty) ...[
@@ -207,10 +296,7 @@ class _TimelineMemoryCard extends StatelessWidget {
                           content,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            height: 1.45,
-                            color: AppColors.inkSoft,
-                          ),
+                          style: AppTextStyles.body,
                         ),
                       ],
                       if (photoPath != null) ...[

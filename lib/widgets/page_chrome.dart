@@ -76,22 +76,12 @@ class PageHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                    color: AppColors.ink,
-                    height: 1.15,
-                  ),
+                  style: AppTextStyles.pageTitle,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.35,
-                    color: AppColors.muted,
-                  ),
+                  style: AppTextStyles.caption.copyWith(fontSize: 13, height: 1.35),
                 ),
               ],
             ),
@@ -167,22 +157,26 @@ class SoftFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FilterChip(
-      label: Text(label),
+      label: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Text(label),
+      ),
       selected: selected,
       onSelected: onSelected,
       showCheckmark: false,
       selectedColor: AppColors.leafSoft,
       backgroundColor: Colors.white.withValues(alpha: 0.7),
       side: BorderSide(
-        color: selected ? AppColors.leaf : AppColors.line,
+        color: selected ? AppColors.leafDeep : AppColors.line,
+        width: selected ? 1.6 : 1,
       ),
       labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
         color: selected ? AppColors.leafDeep : AppColors.inkSoft,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }
@@ -234,14 +228,48 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-        color: AppColors.ink,
-        letterSpacing: -0.2,
-      ),
-    );
+    return Text(text, style: AppTextStyles.section);
   }
+}
+
+/// 공통 타이포 계층 (제목 / 본문 / 캡션)
+abstract final class AppTextStyles {
+  static const pageTitle = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    color: AppColors.ink,
+    letterSpacing: -0.4,
+    height: 1.2,
+  );
+
+  static const section = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    color: AppColors.ink,
+    letterSpacing: -0.2,
+  );
+
+  static const cardTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    color: AppColors.ink,
+  );
+
+  static const body = TextStyle(
+    fontSize: 14,
+    height: 1.45,
+    color: AppColors.inkSoft,
+  );
+
+  static const bodyItalic = TextStyle(
+    fontSize: 14,
+    height: 1.55,
+    fontStyle: FontStyle.italic,
+    color: AppColors.inkSoft,
+  );
+
+  static const caption = TextStyle(
+    fontSize: 12,
+    color: AppColors.muted,
+  );
 }

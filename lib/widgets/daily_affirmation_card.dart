@@ -4,7 +4,9 @@ import '../models/comfort_reply.dart';
 import 'page_chrome.dart';
 
 class DailyAffirmationCard extends StatelessWidget {
-  const DailyAffirmationCard({super.key});
+  const DailyAffirmationCard({super.key, this.petName});
+
+  final String? petName;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class DailyAffirmationCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              DailyAffirmation.today(),
+              DailyAffirmation.today(petName: petName),
               style: const TextStyle(
                 fontSize: 12,
                 height: 1.4,

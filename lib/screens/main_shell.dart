@@ -92,7 +92,7 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(icon: Icon(Icons.mail_outline_rounded), label: '편지'),
           NavigationDestination(icon: Icon(Icons.photo_album_outlined), label: '추억'),
           NavigationDestination(icon: Icon(Icons.auto_stories_outlined), label: '위로'),
-          NavigationDestination(icon: Icon(Icons.favorite_outline_rounded), label: '여정'),
+          NavigationDestination(icon: Icon(Icons.favorite_outline_rounded), label: '기록'),
         ],
       ),
     );

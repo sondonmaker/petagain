@@ -23,6 +23,7 @@ class _CheckInSheetState extends State<_CheckInSheet> {
   CheckInMood? _mood;
   final _noteController = TextEditingController();
   bool _saving = false;
+  bool _isReggrief = false;
 
   @override
   void dispose() {
@@ -33,7 +34,11 @@ class _CheckInSheetState extends State<_CheckInSheet> {
   Future<void> _save() async {
     if (_mood == null || _saving) return;
     setState(() => _saving = true);
-    await widget.controller.addCheckIn(mood: _mood!, note: _noteController.text);
+    await widget.controller.addCheckIn(
+      mood: _mood!,
+      note: _noteController.text,
+      isReggrief: _isReggrief,
+    );
     if (!mounted) return;
     Navigator.of(context).pop();
   }
@@ -60,7 +65,7 @@ class _CheckInSheetState extends State<_CheckInSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              '지금 기분을 솔직하게 남겨보세요',
+              '남기고 싶을 때만 적어보세요. 안 해도 괜찮아요.',
               style: TextStyle(color: Colors.brown.shade500, fontSize: 13),
             ),
             const SizedBox(height: 16),
@@ -75,12 +80,26 @@ class _CheckInSheetState extends State<_CheckInSheet> {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _isReggrief,
+              onChanged: (v) => setState(() => _isReggrief = v ?? false),
+              title: const Text(
+                '재애도예요 (다시 많이 울었어요)',
+                style: TextStyle(fontSize: 13),
+              ),
+              subtitle: const Text(
+                '돌아온 슬픔도 정상이에요',
+                style: TextStyle(fontSize: 11),
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
             TextField(
               controller: _noteController,
               maxLines: 3,
               decoration: const InputDecoration(
-                hintText: '오늘 있었던 일 (선택)',
+                hintText: '예: 산책하다가 생각났어요 (선택)',
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderSide: BorderSide.none),
@@ -91,7 +110,8 @@ class _CheckInSheetState extends State<_CheckInSheet> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: _mood == null || _saving ? null : _save,
-                child: Text(_saving ? '저장 중…' : '체크인 완료'),
+                style: FilledButton.styleFrom(minimumSize: const Size(44, 48)),
+                child: Text(_saving ? '저장 중…' : '마음 남기기'),
               ),
             ),
           ],

@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../models/letter_category.dart';
 import '../models/messenger_corgi.dart';
 import '../models/pet_mood.dart';
 import '../services/pet_controller.dart';
+import 'page_chrome.dart';
 
 class StatusBar extends StatelessWidget {
   const StatusBar({super.key, required this.controller});
@@ -17,6 +19,9 @@ class StatusBar extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final mood = controller.mood;
+        final latestLetter =
+            controller.letters.isEmpty ? null : controller.letters.first;
+
         return Container(
           margin: const EdgeInsets.fromLTRB(16, 12, 4, 0),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -77,56 +82,44 @@ class StatusBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11, color: Colors.brown.shade400),
                     ),
-                    Text(
-                      '${MessengerCorgi.name} · ${MessengerCorgi.roleTitle}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, color: Colors.brown.shade300),
-                    ),
                     const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MiniGauge(
-                            icon: '📦',
-                            label: '전달',
-                            value: controller.hungerScore,
-                            color: const Color(0xFFFF8A65),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: _MiniGauge(
-                            icon: '🤝',
-                            label: '연결',
-                            value: controller.affectionScore,
-                            color: const Color(0xFFFFB74D),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mood.color.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${mood.emoji} ${mood.label}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                              ),
+                    if (controller.showMessengerGauges)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MiniGauge(
+                              icon: '📦',
+                              label: '전달',
+                              value: controller.hungerScore,
+                              color: const Color(0xFFFF8A65),
                             ),
                           ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _MiniGauge(
+                              icon: '🤝',
+                              label: '연결',
+                              value: controller.affectionScore,
+                              color: const Color(0xFFFFB74D),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(child: _MoodChip(mood: mood)),
+                        ],
+                      )
+                    else
+                      Text(
+                        latestLetter == null
+                            ? '${MessengerCorgi.name}이 마음을 전할 준비가 되어 있어요'
+                            : '최근 편지 · ${latestLetter.category.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w600,
                         ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ),
@@ -134,6 +127,28 @@ class StatusBar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _MoodChip extends StatelessWidget {
+  const _MoodChip({required this.mood});
+  final PetMood mood;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: mood.color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        '${mood.emoji} ${mood.label}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }

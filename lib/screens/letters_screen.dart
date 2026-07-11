@@ -74,6 +74,34 @@ class _LettersScreenState extends State<LettersScreen> {
                           ),
                         ],
                       ),
+                      if (_filter != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          '이 감정으로 편지를 써보세요 · ${_filter!.label}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.inkSoft,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      SoftCard(
+                        color: const Color(0xFFE8EAF6),
+                        borderColor: const Color(0xFFC5CAE9),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          '꼬별이 편지를 전하고, 며칠 뒤 답장을 가져올 수도 있어요.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: Colors.indigo.shade800,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 14),
                       SizedBox(
                         height: 40,

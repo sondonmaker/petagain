@@ -12,6 +12,7 @@ import '../widgets/daily_affirmation_card.dart';
 import '../widgets/interaction_buttons.dart';
 import '../widgets/memorial_day_banner.dart';
 import '../widgets/pet_stage.dart';
+import '../widgets/recent_memory_preview.dart';
 import '../widgets/status_bar.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -120,7 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                    const DailyAffirmationCard(),
+                    DailyAffirmationCard(petName: _controller.petName),
+                    RecentMemoryPreview(controller: _controller),
                     MemorialDayBanner(
                       controller: _controller,
                       onWriteLetter: () =>

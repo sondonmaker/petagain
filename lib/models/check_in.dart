@@ -45,6 +45,7 @@ class CheckIn {
     required this.mood,
     required this.note,
     required this.createdAt,
+    this.isReggrief = false,
   });
 
   final String id;
@@ -52,11 +53,15 @@ class CheckIn {
   final String note;
   final DateTime createdAt;
 
+  /// 재애도 — 다시 무거워진 날 (실패가 아님)
+  final bool isReggrief;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'mood': mood.name,
         'note': note,
         'createdAt': createdAt.toIso8601String(),
+        'isReggrief': isReggrief,
       };
 
   factory CheckIn.fromJson(Map<String, dynamic> json) => CheckIn(
@@ -65,5 +70,6 @@ class CheckIn {
             CheckInMood.okay,
         note: json['note'] as String? ?? '',
         createdAt: DateTime.parse(json['createdAt'] as String),
+        isReggrief: json['isReggrief'] as bool? ?? false,
       );
 }

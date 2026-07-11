@@ -8,6 +8,39 @@ enum ComfortWisdomCategory {
   healing,
 }
 
+/// v2 애도 단계 필터
+enum ComfortPhase {
+  acute,
+  integrating,
+  regrief,
+}
+
+extension ComfortPhaseX on ComfortPhase {
+  String get label => switch (this) {
+        ComfortPhase.acute => '급성기',
+        ComfortPhase.integrating => '통합기',
+        ComfortPhase.regrief => '재애도',
+      };
+
+  List<ComfortWisdomCategory> get categories => switch (this) {
+        ComfortPhase.acute => const [
+            ComfortWisdomCategory.departure,
+            ComfortWisdomCategory.grief,
+            ComfortWisdomCategory.guilt,
+          ],
+        ComfortPhase.integrating => const [
+            ComfortWisdomCategory.bond,
+            ComfortWisdomCategory.healing,
+            ComfortWisdomCategory.rainbow,
+          ],
+        ComfortPhase.regrief => const [
+            ComfortWisdomCategory.grief,
+            ComfortWisdomCategory.rainbow,
+            ComfortWisdomCategory.guilt,
+          ],
+      };
+}
+
 extension ComfortWisdomCategoryX on ComfortWisdomCategory {
   String get label => switch (this) {
         ComfortWisdomCategory.departure => '떠날 때',
@@ -48,4 +81,10 @@ class ComfortWisdom {
 
   String get attribution =>
       expertName != null ? '$expertRole · $expertName' : expertRole;
+
+  String get summaryLine {
+    final first = body.split('\n').first.trim();
+    if (first.length <= 48) return first;
+    return '${first.substring(0, 48)}…';
+  }
 }

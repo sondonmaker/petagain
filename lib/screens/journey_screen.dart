@@ -31,11 +31,24 @@ class JourneyScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
             children: [
               PageHeader(
-                title: '치유 여정',
-                subtitle: '떠난 지 ${controller.daysSincePassing}일째',
+                title: '마음 기록',
+                subtitle: '떠난 지 ${controller.daysSincePassing}일 · 흐름만 남겨요',
+              ),
+              const SizedBox(height: 10),
+              SoftCard(
+                color: const Color(0xFFF1F8E9),
+                borderColor: const Color(0xFFC8E6C9),
+                child: const Text(
+                  '오늘은 체크인 안 해도 괜찮아요. 쉬어가는 날도 사랑의 일부예요.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppColors.inkSoft,
+                  ),
+                ),
               ),
               if (controller.isMemorialDay || controller.isBirthday) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 SoftCard(
                   color: controller.isMemorialDay
                       ? const Color(0xFFE8EAF6)
@@ -45,11 +58,12 @@ class JourneyScreen extends StatelessWidget {
                       : AppColors.line,
                   child: Text(
                     controller.isMemorialDay
-                        ? '오늘은 ${controller.petName}의 기일이에요 🕯️'
-                        : '오늘은 ${controller.petName}의 생일이에요 🎂',
+                        ? '오늘은 ${controller.petName}의 기일이에요. 다시 무거워져도 괜찮아요.'
+                        : '오늘은 ${controller.petName}의 생일이에요. 그리움이 커져도 정상이에요.',
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
+                      height: 1.4,
                     ),
                   ),
                 ),
@@ -63,8 +77,8 @@ class JourneyScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       controller.hasCheckedInToday
-                          ? '오늘 체크인을 완료했어요'
-                          : '오늘 기분은 어떤가요?',
+                          ? '오늘 마음을 남겨두었어요'
+                          : '남기고 싶은 마음이 있으면 적어보세요',
                       style: const TextStyle(color: AppColors.inkSoft),
                     ),
                     const SizedBox(height: 12),
@@ -74,25 +88,23 @@ class JourneyScreen extends StatelessWidget {
                           : () => showCheckInSheet(context, controller),
                       style: FilledButton.styleFrom(
                         foregroundColor: AppColors.leafDeep,
+                        minimumSize: const Size(44, 44),
                       ),
                       child: Text(
-                        controller.hasCheckedInToday ? '완료됨' : '감정 체크인',
+                        controller.hasCheckedInToday ? '오늘 기록함' : '마음 남기기',
                       ),
                     ),
                     if (checkIns.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       Text(
-                        '최근: ${checkIns.first.mood.emoji} ${checkIns.first.mood.label}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      if (checkIns.first.note.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            checkIns.first.note,
-                            style: const TextStyle(color: AppColors.inkSoft),
-                          ),
+                        '${checkIns.first.mood.emoji} ${checkIns.first.mood.label}'
+                        '${checkIns.first.note.isEmpty ? '' : ' — ${checkIns.first.note}'}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                          height: 1.35,
                         ),
+                      ),
                     ],
                   ],
                 ),
@@ -102,9 +114,35 @@ class JourneyScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionLabel('최근 7일 감정'),
+                    const SectionLabel('최근 7일 마음 흐름'),
+                    const SizedBox(height: 4),
+                    const Text(
+                      '점수가 아니라, 그날그날의 결만 보여 줘요',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
                     const SizedBox(height: 12),
                     MoodChart(weekData: controller.checkInsLast7Days),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              SoftCard(
+                color: const Color(0xFFF3E5F5),
+                borderColor: const Color(0xFFE1BEE7),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SectionLabel('재애도도 괜찮아요'),
+                    SizedBox(height: 8),
+                    Text(
+                      '기일·계절·우연한 순간에 다시 울어도 실패가 아니에요. '
+                      '돌아온 슬픔은 사랑이 아직 살아 있다는 신호예요.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -113,17 +151,17 @@ class JourneyScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionLabel('체크인 기록'),
+                    const SectionLabel('마음 기록'),
                     const SizedBox(height: 10),
                     if (checkIns.isEmpty)
                       const Text(
-                        '아직 체크인이 없어요',
+                        '아직 기록이 없어요. 없어도 괜찮아요.',
                         style: TextStyle(color: AppColors.muted),
                       )
                     else
                       ...checkIns.take(10).map((c) {
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -133,12 +171,37 @@ class JourneyScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      '${c.mood.label} · ${_fmt(c.createdAt)}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.ink,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '${c.mood.label} · ${_fmt(c.createdAt)}',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        if (c.isReggrief)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF3E5F5),
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            child: const Text(
+                                              '재애도',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF7B1FA2),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                     if (c.note.isNotEmpty)
                                       Text(
@@ -146,6 +209,7 @@ class JourneyScreen extends StatelessWidget {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: AppColors.inkSoft,
+                                          height: 1.35,
                                         ),
                                       ),
                                   ],
@@ -163,11 +227,11 @@ class JourneyScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SectionLabel('지나온 여정 (${reached.length})'),
+                    SectionLabel('함께 지나온 날 (${reached.length})'),
                     const SizedBox(height: 10),
                     if (reached.isEmpty)
                       const Text(
-                        '여정이 시작되면 여기에 표시돼요',
+                        '기록이 쌓이면 여기에 남겨져요',
                         style: TextStyle(color: AppColors.muted),
                       )
                     else
@@ -182,10 +246,15 @@ class JourneyScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionLabel('앞으로의 여정'),
+                    const SectionLabel('앞으로 만날 수 있는 순간'),
+                    const SizedBox(height: 4),
+                    const Text(
+                      '목표처럼 채우지 않아도 돼요',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
                     const SizedBox(height: 10),
                     if (upcoming.isEmpty)
-                      const Text('모든 여정을 함께했어요 🌈')
+                      const Text('지금까지의 순간들을 함께 기억하고 있어요 🌈')
                     else
                       ...upcoming.map(
                         (m) => _MilestoneTile(milestone: m, done: false),
@@ -198,11 +267,11 @@ class JourneyScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SectionLabel('기록 요약'),
+                    const SectionLabel('남겨둔 것들'),
                     const SizedBox(height: 8),
                     _StatRow('편지', '${controller.letters.length}통'),
                     _StatRow('추억', '${controller.memories.length}개'),
-                    _StatRow('체크인', '${controller.checkIns.length}회'),
+                    _StatRow('마음 기록', '${controller.checkIns.length}번'),
                     _StatRow('함께한 날', '${controller.daysLivedTogether}일'),
                   ],
                 ),
@@ -250,9 +319,9 @@ class _MilestoneTile extends StatelessWidget {
             ),
           ),
           Icon(
-            done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-            color: done ? AppColors.leaf : Colors.grey.shade300,
-            size: 20,
+            done ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: done ? AppColors.coral : Colors.grey.shade300,
+            size: 18,
           ),
         ],
       ),
@@ -276,7 +345,7 @@ class _StatRow extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: AppColors.ink,
             ),
           ),

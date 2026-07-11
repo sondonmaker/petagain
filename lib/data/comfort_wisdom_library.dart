@@ -152,6 +152,12 @@ class ComfortWisdomLibrary {
     return all.where((w) => w.category == category).toList();
   }
 
+  static List<ComfortWisdom> byPhase(ComfortPhase? phase) {
+    if (phase == null) return all;
+    final cats = phase.categories.toSet();
+    return all.where((w) => cats.contains(w.category)).toList();
+  }
+
   static ComfortWisdom? pickDaily({DateTime? date}) {
     if (all.isEmpty) return null;
     final day = (date ?? DateTime.now()).difference(DateTime(2020)).inDays;

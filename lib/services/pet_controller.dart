@@ -86,6 +86,9 @@ class PetController extends ChangeNotifier {
   CorgiVariant get corgiVariant => _data.corgiVariant;
   String get homeBackgroundId => _data.homeBackgroundId;
   HomeBackground get homeBackground => _data.homeBackground;
+  bool get showMessengerGauges => _data.showMessengerGauges;
+  bool get largeTextMode => _data.largeTextMode;
+  bool get highContrastMode => _data.highContrastMode;
   DogState get currentDogState => _currentDogState;
 
   DogState _currentDogState = DogState.idle;
@@ -481,6 +484,27 @@ class PetController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setShowMessengerGauges(bool show) async {
+    if (_data.showMessengerGauges == show) return;
+    _data = _data.copyWith(showMessengerGauges: show);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setLargeTextMode(bool enabled) async {
+    if (_data.largeTextMode == enabled) return;
+    _data = _data.copyWith(largeTextMode: enabled);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setHighContrastMode(bool enabled) async {
+    if (_data.highContrastMode == enabled) return;
+    _data = _data.copyWith(highContrastMode: enabled);
+    await _persist();
+    notifyListeners();
+  }
+
   /// 무지개다리 너머에게 편지 전달
   Future<void> deliverLetter(String content, {LetterCategory? category}) async {
     final letter = Letter(
@@ -512,6 +536,8 @@ class PetController extends ChangeNotifier {
     required String content,
     DateTime? memoryDate,
     String? photoPath,
+    List<MemorySense> senses = const [],
+    MemoryTheme theme = MemoryTheme.general,
   }) async {
     final memory = Memory(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -520,6 +546,8 @@ class PetController extends ChangeNotifier {
       createdAt: DateTime.now(),
       memoryDate: memoryDate,
       photoPath: photoPath,
+      senses: senses,
+      theme: theme,
     );
     _data = _data.withMemory(memory);
     _say('소중한 추억, $petName도 좋아할 거예요 📷');
@@ -531,21 +559,25 @@ class PetController extends ChangeNotifier {
   Future<void> addCheckIn({
     required CheckInMood mood,
     String note = '',
+    bool isReggrief = false,
   }) async {
     final checkIn = CheckIn(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       mood: mood,
       note: note.trim(),
       createdAt: DateTime.now(),
+      isReggrief: isReggrief,
     );
     _data = _data.withCheckIn(checkIn);
-    final comfort = switch (mood) {
-      CheckInMood.veryHard => '오늘 많이 힘드셨죠. 천천히 쉬어요.',
-      CheckInMood.hard => '힘든 날이에요. 제가 곁에 있을게요.',
-      CheckInMood.okay => '오늘도 잘 버티셨어요.',
-      CheckInMood.calm => '마음이 조금 편해진 것 같아요.',
-      CheckInMood.grateful => '감사한 마음, 정말 아름다워요.',
-    };
+    final comfort = isReggrief
+        ? '다시 무거워진 날이에요. 그래도 괜찮아요. 사랑이 아직 있어요.'
+        : switch (mood) {
+            CheckInMood.veryHard => '오늘 많이 힘드셨죠. 천천히 쉬어요.',
+            CheckInMood.hard => '힘든 날이에요. 제가 곁에 있을게요.',
+            CheckInMood.okay => '오늘도 잘 버티셨어요.',
+            CheckInMood.calm => '마음이 조금 편해진 것 같아요.',
+            CheckInMood.grateful => '감사한 마음, 정말 아름다워요.',
+          };
     _say(comfort);
     await _persist();
     notifyListeners();

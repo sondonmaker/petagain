@@ -52,6 +52,7 @@ void main() {
         favoriteSnack: '닭가슴살',
         favoriteWalkSpot: '한강공원',
         corgiVariant: CorgiVariant.noTail,
+        homeBackgroundId: 'rainbow',
         letters: [
           Letter(
             id: '1',
@@ -86,6 +87,7 @@ void main() {
       expect(restored.favoriteSnack, '닭가슴살');
       expect(restored.favoriteWalkSpot, '한강공원');
       expect(restored.corgiVariant, CorgiVariant.noTail);
+      expect(restored.homeBackgroundId, 'rainbow');
       expect(restored.letters.length, 1);
       expect(restored.letters.first.category, LetterCategory.longing);
       expect(restored.memories.length, 1);

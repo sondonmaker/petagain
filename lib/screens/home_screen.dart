@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
+import '../models/home_background.dart';
 import '../services/pet_controller.dart';
 import '../dialogs/memorial_dialogs.dart';
 import '../sheets/check_in_sheet.dart';
@@ -85,81 +88,158 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _GrassBackground(
-            hour: DateTime.now().hour,
-            isMemorial: _controller.isMemorialDay,
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                Row(
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        return Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              _HomeBackgroundLayer(
+                background: _controller.homeBackground,
+                hour: DateTime.now().hour,
+                isMemorial: _controller.isMemorialDay,
+              ),
+              SafeArea(
+                child: Column(
                   children: [
-                    Expanded(child: StatusBar(controller: _controller)),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12, top: 8),
-                      child: IconButton.filledTonal(
-                        onPressed: () => showPetSettingsSheet(context, _controller),
-                        icon: const Icon(Icons.settings_rounded, size: 20),
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.9),
+                    Row(
+                      children: [
+                        Expanded(child: StatusBar(controller: _controller)),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12, top: 8),
+                          child: IconButton.filledTonal(
+                            onPressed: () =>
+                                showPetSettingsSheet(context, _controller),
+                            icon: const Icon(Icons.settings_rounded, size: 20),
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.9),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-                const DailyAffirmationCard(),
-                MemorialDayBanner(
-                  controller: _controller,
-                  onWriteLetter: () => showLetterComposeSheet(context, _controller),
-                ),
-                if (!_controller.hasCheckedInToday)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Material(
-                      color: const Color(0xFFE8EAF6),
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        onTap: () => showCheckInSheet(context, _controller),
-                        borderRadius: BorderRadius.circular(14),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          child: Row(
-                            children: [
-                              const Text('💭'),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '오늘 마음은 어떤가요? 체크인 해보세요',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.indigo.shade800,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                    const DailyAffirmationCard(),
+                    MemorialDayBanner(
+                      controller: _controller,
+                      onWriteLetter: () =>
+                          showLetterComposeSheet(context, _controller),
+                    ),
+                    if (!_controller.hasCheckedInToday)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(16),
+                          child: InkWell(
+                            onTap: () => showCheckInSheet(context, _controller),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
                               ),
-                              Icon(Icons.chevron_right, color: Colors.indigo.shade400),
-                            ],
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE8EAF6),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: const Text(
+                                      '💭',
+                                      style: TextStyle(fontSize: 16),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      '오늘 마음은 어떤가요? 체크인 해보세요',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.brown.shade800,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: Colors.brown.shade300,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
+                    Expanded(
+                      child: PetStage(controller: _controller),
                     ),
-                  ),
-                Expanded(
-                  child: PetStage(controller: _controller),
+                    InteractionButtons(
+                      controller: _controller,
+                      onLetterTap: () =>
+                          showLetterComposeSheet(context, _controller),
+                    ),
+                  ],
                 ),
-                InteractionButtons(
-                  controller: _controller,
-                  onLetterTap: () => showLetterComposeSheet(context, _controller),
-                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HomeBackgroundLayer extends StatelessWidget {
+  const _HomeBackgroundLayer({
+    required this.background,
+    required this.hour,
+    required this.isMemorial,
+  });
+
+  final HomeBackground background;
+  final int hour;
+  final bool isMemorial;
+
+  @override
+  Widget build(BuildContext context) {
+    if (background.isPainted) {
+      return _GrassBackground(hour: hour, isMemorial: isMemorial);
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 1.2, sigmaY: 1.2),
+          child: Image.asset(
+            background.assetPath!,
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+          ),
+        ),
+        // Soften photo so pixel corgi reads clearly
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.12),
+                Colors.transparent,
+                const Color(0xFF7CB342).withValues(alpha: 0.35),
+                const Color(0xFF558B2F).withValues(alpha: 0.55),
               ],
+              stops: const [0.0, 0.45, 0.72, 1.0],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -200,14 +280,15 @@ class _GrassPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final skyColors = isMemorial
-        ? const [Color(0xFF3949AB), Color(0xFF7986CB)]
+        ? const [Color(0xFF3F51B5), Color(0xFF9FA8DA), Color(0xFFC5CAE9)]
         : isEvening
-            ? const [Color(0xFF5C6BC0), Color(0xFFFF8A65)]
+            ? const [Color(0xFF3949AB), Color(0xFFFF8A65), Color(0xFFFFCC80)]
             : isMorning
-                ? const [Color(0xFFFFF9C4), Color(0xFF81D4FA)]
-                : const [Color(0xFF87CEEB), Color(0xFFB3E5FC)];
+                ? const [Color(0xFFFFF59D), Color(0xFFFFE082), Color(0xFF81D4FA)]
+                : const [Color(0xFF81D4FA), Color(0xFFB3E5FC), Color(0xFFE1F5FE)];
 
-    final skyRect = Rect.fromLTWH(0, 0, size.width, size.height * 0.55);
+    final horizon = size.height * 0.58;
+    final skyRect = Rect.fromLTWH(0, 0, size.width, horizon);
     canvas.drawRect(
       skyRect,
       Paint()
@@ -218,19 +299,56 @@ class _GrassPainter extends CustomPainter {
         ).createShader(skyRect),
     );
 
-    final grassTop = size.height * 0.55;
-    final grassRect = Rect.fromLTWH(0, grassTop, size.width, size.height * 0.45);
+    // Soft sun / moon glow
+    final glowCenter = Offset(size.width * 0.78, horizon * 0.42);
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          (isEvening || isMemorial ? const Color(0xFFFFCC80) : Colors.white)
+              .withValues(alpha: 0.45),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromCircle(center: glowCenter, radius: size.width * 0.28));
+    canvas.drawCircle(glowCenter, size.width * 0.28, glowPaint);
+
+    // Distant soft hills
+    final hillPaint = Paint()
+      ..color = (isEvening || isMemorial
+              ? const Color(0xFF5D4037)
+              : const Color(0xFF8D6E63))
+          .withValues(alpha: 0.18);
+    final hill = Path()
+      ..moveTo(0, horizon)
+      ..quadraticBezierTo(size.width * 0.25, horizon - 28, size.width * 0.5, horizon - 8)
+      ..quadraticBezierTo(size.width * 0.75, horizon + 10, size.width, horizon - 18)
+      ..lineTo(size.width, horizon)
+      ..close();
+    canvas.drawPath(hill, hillPaint);
+
+    final grassRect = Rect.fromLTWH(0, horizon, size.width, size.height - horizon);
     canvas.drawRect(
       grassRect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: isEvening
-              ? const [Color(0xFF558B2F), Color(0xFF33691E)]
-              : const [Color(0xFF7CB342), Color(0xFF558B2F)],
+          colors: isEvening || isMemorial
+              ? const [Color(0xFF689F38), Color(0xFF33691E), Color(0xFF1B5E20)]
+              : const [Color(0xFF9CCC65), Color(0xFF7CB342), Color(0xFF558B2F)],
         ).createShader(grassRect),
     );
+
+    // Subtle grass blades near horizon
+    final blade = Paint()
+      ..color = Colors.white.withValues(alpha: 0.08)
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 28; i++) {
+      final x = (i + 0.5) * size.width / 28;
+      final h = 6.0 + (i % 4) * 3;
+      canvas.drawLine(Offset(x, horizon + 4), Offset(x - 2, horizon + 4 + h), blade);
+      canvas.drawLine(Offset(x, horizon + 4), Offset(x + 2, horizon + 4 + h), blade);
+    }
   }
 
   @override

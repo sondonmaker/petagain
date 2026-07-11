@@ -9,6 +9,7 @@ import '../models/check_in.dart';
 import '../models/corgi_animation_config.dart';
 import '../models/dog_state.dart';
 import '../models/healing_milestone.dart';
+import '../models/home_background.dart';
 import '../models/letter.dart';
 import '../models/letter_category.dart';
 import '../models/memory.dart';
@@ -46,6 +47,7 @@ class PetController extends ChangeNotifier {
   Timer? _affectionTimer;
   Timer? _speechTimer;
   Timer? _wanderTimer;
+  Timer? _oneShotHoldTimer;
   Timer? _saveDebounce;
   bool _disposed = false;
 
@@ -82,6 +84,8 @@ class PetController extends ChangeNotifier {
   bool get canFeed => _data.hungerScore < 95;
   bool get canPlay => _data.affectionScore >= 40;
   CorgiVariant get corgiVariant => _data.corgiVariant;
+  String get homeBackgroundId => _data.homeBackgroundId;
+  HomeBackground get homeBackground => _data.homeBackground;
   DogState get currentDogState => _currentDogState;
 
   DogState _currentDogState = DogState.idle;
@@ -269,6 +273,7 @@ class PetController extends ChangeNotifier {
 
   void _startWandering(DogState state, {Duration? duration}) {
     _wanderTimer?.cancel();
+    _oneShotHoldTimer?.cancel();
     facingRight = _random.nextBool();
     _currentDogState = state;
     notifyListeners();
@@ -277,7 +282,7 @@ class PetController extends ChangeNotifier {
     final config = CorgiAnimationConfig.forState(state);
     final wanderDuration = duration ??
         Duration(
-          milliseconds: config.duration.inMilliseconds * (_random.nextInt(3) + 2),
+          milliseconds: config.duration.inMilliseconds * (_random.nextInt(4) + 4),
         );
 
     _wanderTimer = Timer(wanderDuration, () {
@@ -292,17 +297,46 @@ class PetController extends ChangeNotifier {
   void _playOneShot(DogState state, {bool force = false}) {
     if (!force && _isPlayingOneShot && state != _currentDogState) return;
     _wanderTimer?.cancel();
+    _oneShotHoldTimer?.cancel();
     _currentDogState = state;
     notifyListeners();
+
+    final config = CorgiAnimationConfig.forState(state);
+    // 루프 원샷(앉아/킁킁/점프): 재생을 반복하다가 holdAfter 후 idle
+    if (config.oneShot && config.loop) {
+      final playFor = config.holdAfter > Duration.zero
+          ? config.holdAfter
+          : Duration(milliseconds: config.duration.inMilliseconds * 3);
+      _oneShotHoldTimer = Timer(playFor, _finishOneShotHold);
+    }
   }
 
   void onAnimationComplete() {
     if (_disposed) return;
-    if (CorgiAnimationConfig.forState(currentDogState).oneShot) {
-      _currentDogState = DogState.idle;
-      _resetIdleTimer();
-      notifyListeners();
+    final config = CorgiAnimationConfig.forState(currentDogState);
+    // 루프 액션은 타이머로 종료 — 완료 콜백은 비루프 원샷만
+    if (!config.oneShot || config.loop) return;
+
+    final hold = config.holdAfter;
+    if (hold > Duration.zero) {
+      _oneShotHoldTimer?.cancel();
+      _oneShotHoldTimer = Timer(hold, _finishOneShotHold);
+      return;
     }
+    _returnToIdleFromOneShot();
+  }
+
+  void _finishOneShotHold() {
+    if (_disposed) return;
+    if (!CorgiAnimationConfig.forState(currentDogState).oneShot) return;
+    _returnToIdleFromOneShot();
+  }
+
+  void _returnToIdleFromOneShot() {
+    _oneShotHoldTimer?.cancel();
+    _currentDogState = DogState.idle;
+    _resetIdleTimer();
+    notifyListeners();
   }
 
   void _say(String message) {
@@ -358,8 +392,8 @@ class PetController extends ChangeNotifier {
           : '$petName에게 간식 전해 드릴게요 🍖',
     );
     _setActionMessage('간식을 전달했어요');
-    _startWandering(DogState.walk, duration: const Duration(milliseconds: 1500));
-    Future.delayed(const Duration(milliseconds: 1500), () {
+    _startWandering(DogState.walk, duration: const Duration(seconds: 4));
+    Future.delayed(const Duration(seconds: 4), () {
       if (_disposed) return;
       if (currentDogState == DogState.walk && !_isPlayingOneShot) {
         _playOneShot(DogState.sniff);
@@ -381,7 +415,7 @@ class PetController extends ChangeNotifier {
     );
     _say('신나게 달려서 $petName에게 전해 줄게요! 🎾');
     _setActionMessage('기쁜 마음을 전달했어요');
-    _startWandering(DogState.run, duration: const Duration(seconds: 3));
+    _startWandering(DogState.run, duration: const Duration(seconds: 5));
     _persistDebounced();
     return true;
   }
@@ -397,7 +431,7 @@ class PetController extends ChangeNotifier {
           : '산책길을 따라 $petName에게 갈게요!',
     );
     _setActionMessage('산책길을 따라 전달 중이에요');
-    _startWandering(DogState.walk, duration: const Duration(seconds: 2500));
+    _startWandering(DogState.walk, duration: const Duration(seconds: 5));
     _persistDebounced();
   }
 
@@ -428,13 +462,21 @@ class PetController extends ChangeNotifier {
     );
     _say('무지개다리 쪽을 둘러볼게요 🌿');
     _setActionMessage('전달 길을 찾고 있어요');
-    _startWandering(DogState.sniffWalk, duration: const Duration(seconds: 2500));
+    _startWandering(DogState.sniffWalk, duration: const Duration(seconds: 5));
     _persistDebounced();
   }
 
   Future<void> setCorgiVariant(CorgiVariant variant) async {
     if (_data.corgiVariant == variant) return;
     _data = _data.copyWith(corgiVariant: variant);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setHomeBackground(String backgroundId) async {
+    final resolved = HomeBackground.byId(backgroundId).id;
+    if (_data.homeBackgroundId == resolved) return;
+    _data = _data.copyWith(homeBackgroundId: resolved);
     await _persist();
     notifyListeners();
   }
@@ -645,6 +687,7 @@ class PetController extends ChangeNotifier {
     _affectionTimer?.cancel();
     _speechTimer?.cancel();
     _wanderTimer?.cancel();
+    _oneShotHoldTimer?.cancel();
     _saveDebounce?.cancel();
     _persist();
     super.dispose();

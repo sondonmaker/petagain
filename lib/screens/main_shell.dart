@@ -84,12 +84,15 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
+        backgroundColor: const Color(0xFFFFFBF7),
+        indicatorColor: const Color(0xFFE8F5E9),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.pets), label: '홈'),
-          NavigationDestination(icon: Icon(Icons.mail_outline), label: '편지'),
+          NavigationDestination(icon: Icon(Icons.pets_rounded), label: '홈'),
+          NavigationDestination(icon: Icon(Icons.mail_outline_rounded), label: '편지'),
           NavigationDestination(icon: Icon(Icons.photo_album_outlined), label: '추억'),
           NavigationDestination(icon: Icon(Icons.auto_stories_outlined), label: '위로'),
-          NavigationDestination(icon: Icon(Icons.favorite_outline), label: '여정'),
+          NavigationDestination(icon: Icon(Icons.favorite_outline_rounded), label: '여정'),
         ],
       ),
     );

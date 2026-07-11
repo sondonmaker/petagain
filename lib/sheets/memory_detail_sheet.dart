@@ -53,7 +53,17 @@ class _MemoryDetailSheet extends StatelessWidget {
               const SizedBox(height: 14),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.file(File(memory.photoPath!), fit: BoxFit.cover),
+                child: Image.file(
+                  File(memory.photoPath!),
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 120,
+                    width: double.infinity,
+                    color: const Color(0xFFE8F5E9),
+                    child: const Icon(Icons.broken_image_outlined),
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 20),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/comfort_wisdom_library.dart';
 import '../models/comfort_wisdom.dart';
 import '../services/pet_controller.dart';
+import '../widgets/page_chrome.dart';
 
 class ComfortWordsScreen extends StatefulWidget {
   const ComfortWordsScreen({super.key, required this.controller});
@@ -22,103 +23,185 @@ class _ComfortWordsScreenState extends State<ComfortWordsScreen> {
     final items = ComfortWisdomLibrary.byCategory(_filter);
     final daily = ComfortWisdomLibrary.pickDaily();
 
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFE8F5E9), Color(0xFFFFF8E1)],
-          ),
-        ),
-        child: SafeArea(
-          child: ListenableBuilder(
-            listenable: widget.controller,
-            builder: (context, _) {
-              final petName = widget.controller.petName;
-              return CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '위로의 말 모음집',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF5D4037),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '전문가들이 전해주는 따뜻한 말',
-                            style: TextStyle(color: Colors.brown.shade500),
-                          ),
-                          if (daily != null) ...[
-                            const SizedBox(height: 16),
-                            _DailyWisdomCard(
-                              wisdom: daily,
-                              petName: petName,
-                              onTap: () => _openDetail(context, daily, petName),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+    return MemorialPageScaffold(
+      topColor: const Color(0xFFEAF3EA),
+      bottomColor: AppColors.skyBottom,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final petName = widget.controller.petName;
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const PageHeader(
+                        title: '위로의 말 모음집',
+                        subtitle: '전문가들이 전해주는 따뜻한 말',
+                      ),
+                      if (daily != null) ...[
+                        const SizedBox(height: 18),
+                        SoftCard(
+                          color: AppColors.leafSoft,
+                          borderColor: const Color(0xFFA5D6A7),
+                          onTap: () => _openDetail(context, daily, petName),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              FilterChip(
-                                label: const Text('전체'),
-                                selected: _filter == null,
-                                onSelected: (_) => setState(() => _filter = null),
-                              ),
-                              ...ComfortWisdomCategory.values.map(
-                                (cat) => FilterChip(
-                                  label: Text('${cat.emoji} ${cat.label}'),
-                                  selected: _filter == cat,
-                                  onSelected: (_) => setState(
-                                    () => _filter = _filter == cat ? null : cat,
+                              Row(
+                                children: [
+                                  Text(
+                                    daily.category.emoji,
+                                    style: const TextStyle(fontSize: 18),
                                   ),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    '오늘의 위로',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.leafDeep,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                daily.title,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                daily.body.split('\n').first,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  height: 1.45,
+                                  color: AppColors.inkSoft,
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          SoftFilterChip(
+                            label: '전체',
+                            selected: _filter == null,
+                            onSelected: (_) => setState(() => _filter = null),
+                          ),
+                          ...ComfortWisdomCategory.values.map(
+                            (cat) => SoftFilterChip(
+                              label: '${cat.emoji} ${cat.label}',
+                              selected: _filter == cat,
+                              onSelected: (_) => setState(
+                                () => _filter = _filter == cat ? null : cat,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              if (items.isEmpty)
+                const SliverToBoxAdapter(
+                  child: EmptyStateHint(
+                    emoji: '🌿',
+                    message: '해당 주제의 말이 없어요',
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final wisdom = items[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: SoftCard(
+                            onTap: () => _openDetail(context, wisdom, petName),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      wisdom.category.emoji,
+                                      style: const TextStyle(fontSize: 18),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        wisdom.title,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: AppColors.muted,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  wisdom.body,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    height: 1.45,
+                                    fontSize: 13,
+                                    color: AppColors.inkSoft,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.creamDeep,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    wisdom.attribution,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.inkSoft,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      childCount: items.length,
                     ),
                   ),
-                  if (items.isEmpty)
-                    const SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(child: Text('해당 주제의 말이 없어요')),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final wisdom = items[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _WisdomCard(
-                                wisdom: wisdom,
-                                onTap: () => _openDetail(context, wisdom, petName),
-                              ),
-                            );
-                          },
-                          childCount: items.length,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -131,141 +214,6 @@ class _ComfortWordsScreenState extends State<ComfortWordsScreen> {
       builder: (context) => _WisdomDetailSheet(
         wisdom: wisdom,
         petName: petName,
-      ),
-    );
-  }
-}
-
-class _DailyWisdomCard extends StatelessWidget {
-  const _DailyWisdomCard({
-    required this.wisdom,
-    required this.petName,
-    required this.onTap,
-  });
-
-  final ComfortWisdom wisdom;
-  final String petName;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFFC8E6C9),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(wisdom.category.emoji, style: const TextStyle(fontSize: 20)),
-                  const SizedBox(width: 8),
-                  const Text(
-                    '오늘의 위로',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF33691E),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                wisdom.title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF5D4037),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                wisdom.body.split('\n').first,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  height: 1.45,
-                  color: Colors.brown.shade700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WisdomCard extends StatelessWidget {
-  const _WisdomCard({required this.wisdom, required this.onTap});
-
-  final ComfortWisdom wisdom;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(wisdom.category.emoji, style: const TextStyle(fontSize: 18)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      wisdom.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF5D4037),
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.chevron_right, color: Colors.brown.shade300),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                wisdom.body,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  height: 1.45,
-                  fontSize: 13,
-                  color: Colors.brown.shade600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3E5F5),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  wisdom.attribution,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.purple.shade700,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -294,8 +242,8 @@ class _WisdomDetailSheet extends StatelessWidget {
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
-            color: Color(0xFFFFFBF5),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            color: AppColors.cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: ListView(
             controller: scrollController,
@@ -306,7 +254,7 @@ class _WisdomDetailSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: Colors.brown.shade200,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -322,17 +270,17 @@ class _WisdomDetailSheet extends StatelessWidget {
                       children: [
                         Text(
                           wisdom.category.label,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.brown.shade500,
+                            color: AppColors.muted,
                           ),
                         ),
                         Text(
                           wisdom.title,
                           style: const TextStyle(
                             fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF5D4037),
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
                           ),
                         ),
                       ],
@@ -343,19 +291,19 @@ class _WisdomDetailSheet extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 _personalizedBody,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 15,
                   height: 1.65,
-                  color: Colors.brown.shade800,
+                  color: AppColors.inkSoft,
                 ),
               ),
               const SizedBox(height: 16),
               Text(
                 '— ${wisdom.attribution}',
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
                   fontStyle: FontStyle.italic,
-                  color: Colors.brown.shade500,
+                  color: AppColors.muted,
                 ),
               ),
               const SizedBox(height: 24),
@@ -378,7 +326,7 @@ class _WisdomDetailSheet extends StatelessWidget {
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF81C784),
+                        backgroundColor: AppColors.leaf,
                       ),
                       child: const Text('마음에 담기'),
                     ),

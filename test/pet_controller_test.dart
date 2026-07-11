@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -370,21 +371,35 @@ void main() {
       }
     });
 
-    test('onAnimationComplete returns one-shots to idle', () {
-      final c = PetController();
-      c.onAnimationComplete();
-      expect(c.currentDogState, DogState.idle);
-      c.dispose();
+    test('sit loops then returns to idle after holdAfter', () {
+      fakeAsync((async) {
+        final c = PetController();
+        c.sitDown();
+        expect(c.currentDogState, DogState.sit);
+        expect(CorgiAnimationConfig.forState(DogState.sit).loop, isTrue);
+
+        // Looping one-shots ignore onAnimationComplete
+        c.onAnimationComplete();
+        expect(c.currentDogState, DogState.sit);
+
+        async.elapse(const Duration(seconds: 3));
+        expect(c.currentDogState, DogState.sit);
+
+        async.elapse(const Duration(seconds: 1));
+        expect(c.currentDogState, DogState.idle);
+        c.dispose();
+      });
     });
 
-    test('idle timer does not interrupt one-shot animation', () {
-      final c = PetController();
-      c.pet();
-      expect(c.currentDogState, DogState.jump);
-      // Simulate idle variant timer firing during jump
-      c.onAnimationComplete();
-      expect(c.currentDogState, DogState.idle);
-      c.dispose();
+    test('jump loops then returns to idle after holdAfter', () {
+      fakeAsync((async) {
+        final c = PetController();
+        c.pet();
+        expect(c.currentDogState, DogState.jump);
+        async.elapse(const Duration(seconds: 2));
+        expect(c.currentDogState, DogState.idle);
+        c.dispose();
+      });
     });
   });
 }

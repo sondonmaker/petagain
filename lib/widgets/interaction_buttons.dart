@@ -39,17 +39,17 @@ class InteractionButtons extends StatelessWidget {
       builder: (context, _) {
         final actions = _buildActions();
         return Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xFFFFE0B2), width: 1.5),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFFFFE0B2), width: 1.2),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 14,
-                offset: const Offset(0, -2),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
             ],
           ),

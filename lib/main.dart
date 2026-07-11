@@ -24,8 +24,26 @@ class PetAgainApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFFFF8E1),
+        scaffoldBackgroundColor: const Color(0xFFFFF8F0),
         snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xFFFFFBF7),
+          indicatorColor: const Color(0xFFE8F5E9),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? const Color(0xFF43A047) : const Color(0xFF8D6E63),
+            );
+          }),
+          iconTheme: WidgetStateProperty.resolveWith((states) {
+            final selected = states.contains(WidgetState.selected);
+            return IconThemeData(
+              color: selected ? const Color(0xFF43A047) : const Color(0xFF8D6E63),
+            );
+          }),
+        ),
       ),
       home: const AppRoot(),
     );

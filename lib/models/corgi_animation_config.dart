@@ -70,6 +70,7 @@ class CorgiAnimationConfig {
     this.loop = true,
     this.oneShot = false,
     this.wandering = false,
+    this.holdAfter = Duration.zero,
     this.description = '',
     this.fileName = '',
     this.frameStripWidths,
@@ -82,6 +83,8 @@ class CorgiAnimationConfig {
   final bool loop;
   final bool oneShot;
   final bool wandering;
+  /// 원샷(버튼) 액션에서 루프 재생을 유지하는 시간. [loop]가 true일 때 사용.
+  final Duration holdAfter;
   final String description;
   final String fileName;
 
@@ -133,9 +136,10 @@ class CorgiAnimationConfig {
       sliceFrameWidth: 32,
       sliceFrameHeight: 48,
       frameStripWidths: [32, 32, 32, 25],
-      duration: Duration(milliseconds: 420),
-      loop: false,
+      duration: Duration(milliseconds: 500),
+      loop: true,
       oneShot: true,
+      holdAfter: Duration(seconds: 2),
       description: '기뻐서 점프 — 쓰다듬기/터치',
     ),
     CorgiAnimationConfig(
@@ -166,9 +170,10 @@ class CorgiAnimationConfig {
       sliceFrameWidth: 32,
       sliceFrameHeight: 48,
       frameStripWidths: [32, 32, 31, 30, 30, 30, 30, 30, 30],
-      duration: Duration(milliseconds: 810),
-      loop: false,
+      duration: Duration(milliseconds: 1200),
+      loop: true,
       oneShot: true,
+      holdAfter: Duration(seconds: 4),
       description: '앉기 — 편지 받기, 심심할 때',
     ),
     CorgiAnimationConfig(
@@ -179,7 +184,7 @@ class CorgiAnimationConfig {
       sliceFrameWidth: 35,
       sliceFrameHeight: 48,
       frameStripWidths: [35, 32, 32, 32, 32],
-      duration: Duration(milliseconds: 500),
+      duration: Duration(milliseconds: 700),
       wandering: true,
       description: '걷기 — 간식 먹기, 산책',
     ),
@@ -191,7 +196,7 @@ class CorgiAnimationConfig {
       sliceFrameWidth: 34,
       sliceFrameHeight: 48,
       frameStripWidths: [34, 33, 32, 32, 32, 32, 32, 33],
-      duration: Duration(milliseconds: 560),
+      duration: Duration(milliseconds: 720),
       wandering: true,
       description: '달리기 — 행복할 때, 신나게 놀기',
     ),
@@ -203,9 +208,10 @@ class CorgiAnimationConfig {
       sliceFrameWidth: 38,
       sliceFrameHeight: 48,
       frameStripWidths: [38, 37, 37, 38, 37, 37, 38, 38],
-      duration: Duration(milliseconds: 720),
-      loop: false,
+      duration: Duration(milliseconds: 1100),
+      loop: true,
       oneShot: true,
+      holdAfter: Duration(milliseconds: 3500),
       description: '킁킁 — 냄새 맡기, 배고플 때',
     ),
     CorgiAnimationConfig(
@@ -216,7 +222,7 @@ class CorgiAnimationConfig {
       sliceFrameWidth: 38,
       sliceFrameHeight: 48,
       frameStripWidths: [38, 37, 37, 38, 37, 37, 38, 38],
-      duration: Duration(milliseconds: 800),
+      duration: Duration(milliseconds: 1000),
       wandering: true,
       description: '킁킁 걷기 — 탐색, 배고플 때 산책',
     ),

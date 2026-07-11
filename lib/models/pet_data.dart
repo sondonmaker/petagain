@@ -1,5 +1,6 @@
 import 'corgi_animation_config.dart';
 import 'check_in.dart';
+import 'home_background.dart';
 import 'letter.dart';
 import 'memory.dart';
 
@@ -21,6 +22,7 @@ class PetData {
     this.favoriteSnack,
     this.favoriteWalkSpot,
     this.corgiVariant = CorgiVariant.withTail,
+    this.homeBackgroundId = 'painted',
     this.lastFedAt,
     this.lastPettedAt,
     this.lastActiveAt,
@@ -43,9 +45,12 @@ class PetData {
   final String? favoriteSnack;
   final String? favoriteWalkSpot;
   final CorgiVariant corgiVariant;
+  final String homeBackgroundId;
   final DateTime? lastFedAt;
   final DateTime? lastPettedAt;
   final DateTime? lastActiveAt;
+
+  HomeBackground get homeBackground => HomeBackground.byId(homeBackgroundId);
 
   static PetData initial() => PetData(
         petName: '',
@@ -103,6 +108,7 @@ class PetData {
     String? favoriteSnack,
     String? favoriteWalkSpot,
     CorgiVariant? corgiVariant,
+    String? homeBackgroundId,
     DateTime? lastFedAt,
     DateTime? lastPettedAt,
     DateTime? lastActiveAt,
@@ -124,6 +130,7 @@ class PetData {
       favoriteSnack: favoriteSnack ?? this.favoriteSnack,
       favoriteWalkSpot: favoriteWalkSpot ?? this.favoriteWalkSpot,
       corgiVariant: corgiVariant ?? this.corgiVariant,
+      homeBackgroundId: homeBackgroundId ?? this.homeBackgroundId,
       lastFedAt: lastFedAt ?? this.lastFedAt,
       lastPettedAt: lastPettedAt ?? this.lastPettedAt,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
@@ -147,6 +154,7 @@ class PetData {
         'favoriteSnack': favoriteSnack,
         'favoriteWalkSpot': favoriteWalkSpot,
         'corgiVariant': corgiVariant.name,
+        'homeBackgroundId': homeBackgroundId,
         'lastFedAt': lastFedAt?.toIso8601String(),
         'lastPettedAt': lastPettedAt?.toIso8601String(),
         'lastActiveAt': lastActiveAt?.toIso8601String(),
@@ -182,6 +190,9 @@ class PetData {
         favoriteWalkSpot: json['favoriteWalkSpot'] as String?,
         corgiVariant: CorgiVariant.values.asNameMap()[json['corgiVariant'] as String?] ??
             CorgiVariant.withTail,
+        homeBackgroundId: HomeBackground.byId(
+          json['homeBackgroundId'] as String?,
+        ).id,
         lastFedAt: json['lastFedAt'] != null
             ? DateTime.parse(json['lastFedAt'] as String)
             : null,
